@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.6 2026-12-23">
+<meta name="version" content="1.7 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Hire sailors with their own skills. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -30,6 +30,8 @@ button:disabled{cursor:default;opacity:.5}
 #title{position:fixed;inset:0;display:flex;align-items:center;padding:clamp(16px,6vw,90px);background:linear-gradient(90deg,#06363fe0,#06363f99 45%,#06363f00 85%);color:#fff;overflow:auto}
 #title h1{font-size:clamp(56px,11vw,120px)}
 #title p{max-width:36ch;margin:14px 0 22px;font-size:17px}
+#paused summary{cursor:pointer;font-weight:500;min-height:36px;line-height:36px}#paused details p{margin:0 0 10px;font-size:15px}#retreat{background:#06363f14}
+.vols{display:grid;gap:4px}.vols label{display:grid;grid-template-columns:110px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:16px;min-height:40px}.vols output{text-align:right;font-weight:500}.vols input{width:100%;height:28px;margin:0;accent-color:var(--red);cursor:pointer}#title .vols{max-width:380px;margin-top:22px}
 #title .ver{position:absolute;right:18px;bottom:14px;font-size:14px;color:#ffffffc0}#paused .ver{font-size:14px;opacity:.7}
 #title .row{display:flex;flex-wrap:wrap;gap:12px}
 #title .row button:not(.go){background:#0f2a34cc;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80;padding:14px 22px}#title .row button:not(.go):hover{background:#fff;color:var(--deep)}#title .go:hover{background:#ee3b4b}
@@ -39,6 +41,7 @@ button:disabled{cursor:default;opacity:.5}
     <h1>Broadside Bay</h1>
     <p>An uncharted sea lies under the fog. Sail out, find its harbours, and sink every ship that flies another flag.</p>
     <div class="row"><button class="go" id="start">Set sail</button><button id="learn" hidden>Tutorial</button><button id="fresh" hidden>New game</button></div>
+    <div class="vols"><label>Music <input type="range" min="0" max="100" data-vol="music"><output></output></label><label>Game sounds <input type="range" min="0" max="100" data-vol="game"><output></output></label></div>
   </div>
   <span class="ver"></span>
 </section>
@@ -132,6 +135,8 @@ button:disabled{cursor:default;opacity:.5}
 <section id="map" class="over" hidden><div class="in"><canvas id="big" aria-label="Map of the explored sea"></canvas><p style="margin:0;color:#fff">Red X: boss lair. Red flag: enemy stronghold. Yellow X: buried treasure.<br><span class="dot" style="background:#b57a3c"></span>Wood &nbsp; <span class="dot" style="background:#c3c9cb"></span>Stone &nbsp; <span class="dot" style="background:#e8b93c"></span>Food &nbsp; <span class="dot" style="background:#6cc4f2"></span>Fresh water</p><button id="shut">Back to the ship</button></div></section>
 <section id="log" class="over" hidden><div class="sheet"><h2>Quest log</h2><div id="quests"></div><button id="shutlog">Back to the ship</button></div></section>
 <section id="paused" class="over" hidden><div class="box"><h2>Paused</h2>
+  <button class="go" id="resume">Resume</button><div class="vols"><label>Music <input type="range" min="0" max="100" data-vol="music"><output></output></label><label>Game sounds <input type="range" min="0" max="100" data-vol="game"><output></output></label></div><button id="retreat">Give up: return to your last port, lose half the gold aboard</button>
+  <details><summary>How to play</summary>
   <p>Cannons fire from the sides, so turn your flank to the enemy. Hitting a ship through its bow or stern does 60% more damage.</p>
   <p>Gold is only safe once you dock. If you sink, half of what is aboard is lost, and some of your crew. Enemies leave you alone in harbours unless you shoot first.</p>
   <p>Blue ships are the Crown and green ones are merchants. Neither bothers you unless you attack them. Merchants are rich, but robbing them makes you wanted, and the Crown will hunt you until it cools off or you pay a bribe in port.</p>
@@ -142,7 +147,8 @@ button:disabled{cursor:default;opacity:.5}
   <p>Watch the weather. Storms blow you along but swing the wind, shorten your sight and can strike you with lightning, fog hides ships from each other, and calm days are slow. Whirlpools drag ships in and tear them apart: leave at full sail, or lure enemies close.</p>
   <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and some patch your hull, but they go under after 15 seconds. Hugging the shore grinds your hull away.</p>
   <p>Sunk ships stay afloat as burning wrecks for 30 seconds. Hitting one costs about a third of your hull. Ramming hurts both ships equally. An armoured bow cuts your damage from both if you hit bow first.</p>
-  <button class="go" id="resume">Resume</button><button id="mute">Sound effects: on</button><button id="tune">Music: on</button><button id="retreat">Give up: return to your last port, lose half the gold aboard</button><span class="ver"></span></div></section>
+  </details>
+  <span class="ver"></span></div></section>
 
 <script>
 {
@@ -255,10 +261,12 @@ const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const lv=id=>S.up[id]||0;
 
 /* ---------- sound ---------- */
-let ac,noise;
-function audio(){if(ac)return;try{ac=new AudioContext();setTimeout(music,0);noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1}catch{}}
-function boom(f,len,vol,o){if(o&&me)vol*=clamp(1.3-hypot(o.x-me.x,o.y-me.y)/900,0,1);if(vol<.004)return;if(!ac||muted||mode!=='play')return;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise;l.type='lowpass';l.frequency.setValueAtTime(f,t);l.frequency.exponentialRampToValueAtTime(60,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(l).connect(g).connect(ac.destination);s.start(t,random()*.3,len)}
-function ding(){if(!ac||muted)return;[880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.07;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}
+let ac,noise,bus;
+const VOL={music:70,game:70};try{Object.assign(VOL,JSON.parse(localStorage.getItem(KEY+'-volume')||'{}'))}catch{}
+const level=k=>(VOL[k]/70)**2;
+function audio(){if(ac)return;try{ac=new AudioContext();bus=ac.createGain();bus.gain.value=level('game');bus.connect(ac.destination);setTimeout(music,0);noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1}catch{}}
+function boom(f,len,vol,o){if(o&&me)vol*=clamp(1.3-hypot(o.x-me.x,o.y-me.y)/900,0,1);if(vol<.004)return;if(!ac||muted||mode!=='play')return;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise;l.type='lowpass';l.frequency.setValueAtTime(f,t);l.frequency.exponentialRampToValueAtTime(60,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(l).connect(g).connect(bus);s.start(t,random()*.3,len)}
+function ding(){if(!ac||muted)return;[880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.07;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(bus);o.start(t);o.stop(t+.2)})}
 
 /* ---------- music: an original shanty in 6/8, played live by the browser ----------
    Each bar is note,length pairs (length in eighths, six to a bar) and a chord. */
@@ -271,10 +279,10 @@ const TUNE=(()=>{const N={C:0,'C#':1,D:2,E:4,F:5,G:7,A:9,Bb:10,B:11},m=n=>12*(+n
 const CHORD={Dm:[38,62,65,69],Am:[45,60,64,69],C:[36,60,64,67],F:[41,60,65,69],Bb:[34,62,65,70],A:[33,61,64,69],Gm:[43,62,67,70]};
 let tuneOn=true,band=null;try{tuneOn=localStorage.getItem(KEY+'-music')!=='off'}catch{}
 function music(){if(!ac||band)return;const out=ac.createGain();out.gain.value=0;out.connect(ac.destination);band={out,bar:0,at:ac.currentTime+.2};
- /* a low wash of surf under everything */const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),d=ac.createGain();s.buffer=noise;s.loop=true;s.playbackRate.value=.5;f.type='lowpass';f.frequency.value=420;g.gain.value=.022;o.frequency.value=.11;d.gain.value=.013;o.connect(d).connect(g.gain);s.connect(f).connect(g).connect(ac.destination);s.start();o.start();band.surf=g;{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=noise;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.4;q.gain.value=0;s.connect(f).connect(q).connect(ac.destination);s.start();band.rain=q}setInterval(conduct,120)}
+ /* a low wash of surf under everything */const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),d=ac.createGain();s.buffer=noise;s.loop=true;s.playbackRate.value=.5;f.type='lowpass';f.frequency.value=420;g.gain.value=.022;o.frequency.value=.11;d.gain.value=.013;o.connect(d).connect(g.gain);s.connect(f).connect(g).connect(bus);s.start();o.start();band.surf=g;{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=noise;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.4;q.gain.value=0;s.connect(f).connect(q).connect(bus);s.start();band.rain=q}setInterval(conduct,120)}
 function note(m,t,l,v,type,cut,a=.02){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);f.type='lowpass';f.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(v*.7,t+a,.08);g.gain.setTargetAtTime(0,t+l*.86,.045);o.connect(f).connect(g).connect(band.out);o.start(t);o.stop(t+l+.35);return o}
 function hit(t,f,l,v,type){const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;q.type=type;q.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+l);s.connect(q).connect(g).connect(band.out);s.start(t,random()*.5,l+.05)}
-function conduct(){const heard=tuneOn&&!document.hidden,now=ac.currentTime;band.out.gain.setTargetAtTime(heard?(mode==='play'?.5:mode==='paused'?.18:.42):0,now,.25);band.rain.gain.setTargetAtTime(muted||document.hidden||!me||mode==='port'?0:air.rain*.05,now,.4);band.surf.gain.setTargetAtTime(muted||document.hidden?0:.022,now,.3);if(!heard){band.at=now+.2;return}if(band.at<now)band.at=now+.1;
+function conduct(){const heard=tuneOn&&VOL.music>0&&!document.hidden,now=ac.currentTime;band.out.gain.setTargetAtTime(heard?(mode==='play'?.5:mode==='paused'?.36:.42)*level('music'):0,now,.25);band.rain.gain.setTargetAtTime(muted||document.hidden||!me||mode==='port'?0:air.rain*.05,now,.4);band.surf.gain.setTargetAtTime(muted||document.hidden?0:.022,now,.3);if(!heard){band.at=now+.2;return}if(band.at<now)band.at=now+.1;
  const war=mode==='play'&&me&&(raid||siege&&!siege.away||ships.some(s=>!s.me&&live(s)&&s.mad&&hostile(s,me)&&hypot(s.x-me.x,s.y-me.y)<620)),calm=mode==='port'||mode==='map';
  while(band.at<now+.5){const e=war?.158:calm?.215:.188,t=band.at,b=TUNE[band.bar%TUNE.length],c=CHORD[b.c],turn=Math.floor(band.bar/TUNE.length)%2;let q=t;
   for(const[m,l]of b.n){/* fiddle, doubled by a squeezebox an octave down */const o=note(m+12*(turn&&war?1:0),q,l*e,.075,'sawtooth',2100,.03),v=ac.createOscillator(),d=ac.createGain();v.frequency.value=5.6;d.gain.value=l>2?5:2;v.connect(d).connect(o.detune);v.start(q);v.stop(q+l*e+.3);if(!calm||turn)note(m-12,q,l*e,.05,'square',900,.04);q+=l*e}
@@ -969,8 +977,8 @@ $('mini').onclick=openMap;$('shut').onclick=()=>resume();$('shutlog').onclick=()
 function resume(){mode='play';$('paused').hidden=$('map').hidden=$('log').hidden=true;$('hud').hidden=false;document.activeElement?.blur()}
 $('pause').onclick=pause;$('resume').onclick=resume;$('retreat').onclick=()=>{if(live(me)){S.gold+=Math.floor(loot/2);S.hp=max(.4,me.hp/me.max)}S.sea=null;mode='port';persist();port('You limped back to harbour, throwing half the gold overboard to outrun them.')};
 addEventListener('resize',()=>mode==='map'&&!$('map').hidden&&chart($('big'),1));
-const setTune=v=>{tuneOn=v;$('tune').textContent='Music: '+(v?'on':'off');try{localStorage.setItem(KEY+'-music',v?'on':'off')}catch{}};setTune(tuneOn);$('tune').onclick=()=>setTune(!tuneOn);
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound effects: '+(muted?'off':'on')};
+const saveVol=()=>{try{localStorage.setItem(KEY+'-volume',JSON.stringify(VOL));localStorage.setItem(KEY+'-music',tuneOn?'on':'off')}catch{}},sliders=()=>document.querySelectorAll('[data-vol]').forEach(e=>{const k=e.dataset.vol,v=k==='music'&&!tuneOn?0:VOL[k];e.value=v;e.nextElementSibling.textContent=v?v+'%':'Off'}),setTune=v=>{tuneOn=v;if(v&&!VOL.music)VOL.music=70;sliders();saveVol()};
+document.querySelectorAll('[data-vol]').forEach(e=>{e.oninput=()=>{const k=e.dataset.vol;VOL[k]=+e.value;if(k==='music')tuneOn=VOL.music>0;else if(bus)bus.gain.setTargetAtTime(level('game'),ac.currentTime,.03);sliders()};e.onchange=()=>{saveVol();if(e.dataset.vol==='game')ding()}});sliders();
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(me)persist()}});
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
 const played=()=>S.kills>0||S.gold>0||S.ports.length>1||S.own.length>1||!!S.sea;
@@ -998,7 +1006,7 @@ function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band}};
+window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get vol(){return{...VOL,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
 }
 </script>
 </body>
