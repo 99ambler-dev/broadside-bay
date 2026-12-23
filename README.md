@@ -7,7 +7,7 @@ To dig, sail beside an island marked with a red X and furl your sails.
 - **Base:** gather wood, stone, food and fresh water from resource islands, found a base on an empty island, raise buildings and set up supply camps
 - **Raids:** silence the cannon towers of enemy strongholds and land your crew, and defend your own base from raiding parties
 - **Crew:** hire sailors whose gunnery, helm, rigging and fighting skills change how the ship handles
-- **Outfitting:** arrange cannons and stores on a deck grid shaped like your hull, turn guns to face any side, and bolt armour and a ram to slots around the outside. Every ship has a weight limit, and each point over it costs 1% speed
+- **Outfitting:** arrange cannons and stores on a deck grid shaped like your hull, turn guns to face any side (at most 2 guns, or 1 mortar or carronade, over the bow and again over the stern), and bolt armour and a ram to slots around the outside. Every ship has a weight limit, and each point over it costs 1% speed
 - **Weapons:** new cannons unlock through quests, and research at your base improves them
 - **Quests:** a story chain, side goals and repeatable jobs in port
 - **The King's Fury:** a colossal Crown flagship that sails a fixed route and circles each stronghold
