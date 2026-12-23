@@ -7,7 +7,7 @@ To dig, sail beside an island marked with a red X and furl your sails.
 - **Base:** gather wood, stone, food and fresh water from resource islands, found a base on an empty island, raise buildings and set up supply camps
 - **Raids:** silence the cannon towers of enemy strongholds and land your crew, and defend your own base from raiding parties
 - **Crew:** hire sailors whose gunnery, helm, rigging and fighting skills change how the ship handles
-- **Outfitting:** place every cannon, armour plate and store on your ship by hand, within its weight limit
+- **Outfitting:** arrange cannons, armour and stores on a deck grid shaped like your hull; every piece takes up its own number of squares
 - **Weapons:** new cannons unlock through quests, and research at your base improves them
 - **Quests:** a story chain, side goals and repeatable jobs in port
 - **The King's Fury:** a colossal Crown flagship that sails a fixed route and circles each stronghold
@@ -58,7 +58,7 @@ The numbers are in plain tables near the top of the script in `index.html`:
 - `CREW`, `NEED`, `SKILLS`: berths, minimum crew and sailor skills
 - `DEFENDERS`, `GRIT`, `PLUNDER`, `PARTIES`: strongholds and raiding parties
 - `QUESTS`, `SKIES`: quests and weather
-- `MOUNTS`, `BEARS`, `SHOT`, `BAYS`, `PLATE`: gun mounts, weight limits, ammunition, below-deck fittings and armour
+- `DECKS`, `BEARS`, `SHOT`, `BAYS`, `PLATE`: deck grids, comfortable weight, ammunition, below-deck fittings and armour (`size` is the squares a piece takes up)
 - `UNLOCK`, `LAB`: which quest unlocks each cannon, and weapon research
 - `FISH`, `GROUNDS`: fish and fishing grounds
 - `UPS`: upgrades and their first-level prices
