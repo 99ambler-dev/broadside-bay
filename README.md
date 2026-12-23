@@ -17,6 +17,8 @@ You can also open `index.html` in any modern browser. To turn on GitHub Pages:
 3. Under **Build and deployment**, choose **Deploy from a branch**, pick your main branch and the `/ (root)` folder, and save.
 4. After a minute or so, the game is live at `https://99ambler-dev.github.io/broadside-bay/`.
 
+New players get a short hands-on tutorial on their first voyage. Returning players can replay it from the title screen.
+
 ## Controls
 
 | Key | Action |

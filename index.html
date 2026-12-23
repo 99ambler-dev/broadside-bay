@@ -35,7 +35,7 @@ button:disabled{cursor:default;opacity:.5}
   <div>
     <h1>Broadside Bay</h1>
     <p>An uncharted sea lies under the fog. Sail out, find its harbours, and sink every ship that flies another flag.</p>
-    <div class="row"><button class="go" id="start">Set sail</button><button id="fresh" hidden>New game</button></div>
+    <div class="row"><button class="go" id="start">Set sail</button><button id="learn" hidden>Tutorial</button><button id="fresh" hidden>New game</button></div>
   </div>
 </section>
 
@@ -60,6 +60,11 @@ button:disabled{cursor:default;opacity:.5}
 #info button{background:#06363fd9;color:#fff;font-size:14px;padding:8px 12px}
 #msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:clamp(30px,6vw,54px)/1.05 "Pirata One",serif;text-shadow:0 2px 0 #06363f,0 0 18px #06363f;opacity:0;transition:opacity .4s;padding:0 16px}
 #keys{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:14px;text-shadow:0 1px 3px #06363f}
+#tut{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);width:min(430px,calc(100vw - 28px));background:#0f2a34f0;border-radius:12px;padding:14px 16px;box-shadow:0 0 0 1.5px #8fe8d680;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+#tut b{font:28px/1 "Pirata One",serif}#tut p{margin:0;grid-column:1/-1;font-size:16px;font-weight:400}#tut kbd,#tip kbd{font:700 14px Rubik,sans-serif;background:#fff;color:var(--deep);border-radius:5px;padding:1px 7px}
+#tut button{grid-row:2;grid-column:2;background:#ffffff1f;color:#fff;font-size:14px;padding:6px 12px}#tpip{grid-column:1/-1;display:flex;gap:4px;margin-bottom:4px}#tpip i{flex:1;height:4px;border-radius:2px;background:#ffffff30}#tpip .on{background:var(--gold)}
+@media(pointer:coarse){#tut{left:14px;right:134px;top:172px;bottom:auto;width:auto;max-width:380px;transform:none;padding:10px 12px}#tut b{font-size:24px;grid-column:1/-1}#tut p{font-size:15px;line-height:1.35}#tut button{grid-row:auto;grid-column:1;justify-self:start}}
+#tip{margin:0 20px 14px;padding:12px 14px;border-radius:10px;background:var(--gold);color:var(--deep);font-size:15px;font-weight:500}
 #keys{color:#fff}#keys b{background:#06363fd9;border-radius:5px;padding:3px 8px;margin:0 3px 0 12px}
 #touch{display:none}
 @media(pointer:coarse){#keys{display:none}#touch{display:block}}
@@ -79,6 +84,7 @@ button:disabled{cursor:default;opacity:.5}
     <canvas id="mini" title="Open map"></canvas>
     <button id="pause">Pause</button>
   </div>
+  <div id="tut" hidden><div id="tpip"></div><b id="th"></b><p id="tt" aria-live="polite"></p><button id="tskip">Skip tutorial</button></div>
   <div id="msg" role="status"></div>
   <div id="keys"><b>A D</b>steer<b>W S</b>sails<b>Space</b>fire<b>Q E</b>pick a side<b>M</b>map</div>
   <button id="dock" hidden></button>
@@ -90,14 +96,14 @@ button:disabled{cursor:default;opacity:.5}
 .box{background:#fff;border-radius:14px;padding:28px;max-width:420px;width:100%;display:grid;gap:14px}
 .box h2{font-size:40px}.box p{margin:0}
 #port{display:block;background:none;padding:0;overflow:visible;pointer-events:none;place-items:normal;color:#eef5f5}
-#shop{pointer-events:auto;position:absolute;right:0;top:0;bottom:0;width:min(600px,54vw);background:#0f2a34f2;display:grid;grid-template-rows:auto auto auto minmax(0,1fr)}
+#shop{pointer-events:auto;position:absolute;right:0;top:0;bottom:0;width:min(600px,54vw);background:#0f2a34f2;display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr)}
 @media(max-width:820px){#shop{width:100%;top:36%}}
 #shop header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:16px 20px 12px}
 #shop h2{font-size:38px}#pg{color:var(--gold);font-weight:700;font-size:20px;flex:1 0 auto;white-space:nowrap}
 @media(max-width:480px){#shop h2{font-size:30px;flex:1 0 100%}#shop .go{padding:10px 20px}#tabs button{font-size:14px;white-space:nowrap}}
 #news{margin:0;padding:0 20px 12px;font-size:15px;color:#bfd3d6}
 #rep{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:0 20px 14px}#rep>div{flex:1 1 90px;height:12px;border-radius:6px;background:#ffffff24;overflow:hidden}#rep i{display:block;height:100%;background:var(--red)}
-#shop main{overflow:auto;touch-action:pan-y;padding:0 20px 24px;overscroll-behavior:contain}
+#rep{grid-row:4}#shop main{grid-row:5;overflow:auto;touch-action:pan-y;padding:0 20px 24px;overscroll-behavior:contain}
 #tabs{display:flex;position:sticky;top:0;background:#0f2a34;z-index:1;margin-bottom:12px;border-bottom:1px solid #ffffff2e}
 #tabs button{flex:1;background:none;color:#bfd3d6;border-radius:0;padding:10px 4px;border-bottom:3px solid transparent}#tabs [aria-selected=true]{color:#fff;border-color:var(--red)}
 #shop main button:not([role]),#rep button{background:#fff;color:var(--deep);padding:8px 14px;font-size:15px}
@@ -111,7 +117,7 @@ button:disabled{cursor:default;opacity:.5}
 .pip{display:flex;gap:4px;margin-top:8px}.pip i{width:26px;height:7px;border-radius:3px;background:#ffffff2b}.pip .on{background:var(--red)}
 </style>
 <section id="port" class="over" hidden>
-  <div id="shop"><header><h2 id="pname"></h2><div id="pg"></div><button class="go" id="sailout">Set sail</button></header><p id="news"></p><div id="rep"></div>
+  <div id="shop"><header><h2 id="pname"></h2><div id="pg"></div><button class="go" id="sailout">Set sail</button></header><p id="news"></p><p id="tip" hidden></p><div id="rep"></div>
   <main><div id="tabs" role="tablist"></div><div id="stock" role="tabpanel"></div></main></div>
 </section>
 <section id="map" class="over" hidden><div class="in"><canvas id="big" aria-label="Map of the explored sea"></canvas><p style="margin:0;color:#fff">Red X: boss lair. Yellow X: buried treasure.</p><button id="shut">Back to the ship</button></div></section>
@@ -160,6 +166,7 @@ const FOES={
  merchant:{ship:1,hp:85,load:['std','std'],gold:170,dmg:.5,trade:'Merchant'},
  indiaman:{ship:2,hp:200,load:['std','std','std','std'],gold:460,dmg:.6,trade:'Treasure ship'}};
 /* corsairs attack everyone, the Crown hunts corsairs (and you, if wanted), merchants only want to get home */
+FOES.hulk={ship:0,hp:34,load:['std'],gold:45,dmg:0};
 const SIDES={corsair:{flag:'#222233'},crown:{sail:'#5b93d6',flag:'#1f4e9c',hull:'#3d4a63',name:'Crown'},merchant:{sail:'#cfe6a0',flag:'#2f7d4a',hull:'#7a5a35'}};
 /* ---------- the world: change these to redraw the map ---------- */
 const HALF=5000,VIEW=600,CELL=125,GRID=HALF*2/CELL;
@@ -192,7 +199,7 @@ const RANGE=400,ARENA=1250,SINK=30 /* seconds a wreck stays afloat */,WRECK=.35 
 const upCost=(u,l)=>Math.round(u.cost*1.7**l/5)*5 /* first level costs u.cost, each next one 70% more */,upMax=u=>5;
 
 /* ---------- save ---------- */
-const KEY='broadside-bay-1',blank=()=>({v:3,gold:0,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,wanted:0,dug:[],clues:[],relics:[],load:SHIPS.map(s=>Array(s.slots).fill('std'))});
+const KEY='broadside-bay-1',blank=()=>({v:3,gold:0,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,wanted:0,dug:[],clues:[],relics:[],tut:null,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
 /* first version had four ships and a chain shot upgrade: convert those saves and refund what is gone */
 function migrate(v){if(v.v===3)return v;if(v.v===2){const b=v.battle||0;v={...v,v:3,slain:[...(b>=5?['widow']:[]),...(b>=10?['king']:[])]};delete v.battle;return v}const o=v.own;v={...v,v:2,gold:v.gold+(o.includes(2)?1100:0)+(v.up?.chain?220:0),own:[...new Set(o.map(i=>[0,1,1,2][i]))],ship:[0,1,1,2][v.ship]||0,up:{...v.up}};delete v.up.chain;return migrate(v)}
 let S=blank(),muted=false;
@@ -224,12 +231,12 @@ function clear(){ships=[];balls=[];bits=[];crates=[];queue=[];loot=0;endT=0;spaw
 function setSail(){clear();isles=WORLD;me=player();const q=S.sea,p=PORTS[S.at];
  if(q){me.x=q.x;me.y=q.y;me.a=q.a;loot=q.loot;me.hp=max(1,me.max*q.hp)}else{me.x=p.x+cos(p.da)*(p.r+150);me.y=p.y+sin(p.da)*(p.r+150);me.a=p.da;me.hp=me.max*S.hp;me.sail=1}
  ships.push(me);cam.x=me.x;cam.y=me.y;mode='play';here='';reveal(me.x,me.y,me.view);['title','port','paused','map'].forEach(i=>$(i).hidden=true);$('hud').hidden=false;
- if(!S.kills&&!q)add(['sloop'],me.x+cos(me.a)*980,me.y+sin(me.a)*980);document.activeElement?.blur()}
+ if(lesson()?.port)S.tut++;teach(S.tut??99);if(S.tut===null&&!S.kills&&!q)add(['sloop'],me.x+cos(me.a)*980,me.y+sin(me.a)*980);document.activeElement?.blur()}
 function add(list,x,y,lair,fac){list.forEach((t,i)=>{const f=foe(t,1+danger(x,y)*.45,FOES[t].trade?'merchant':fac);f.x=clamp(x+i*150,-HALF+200,HALF-200);f.y=clamp(y+(i%2)*110,-HALF+200,HALF-200);f.a=rnd(0,TAU);f.key=t;f.lair=lair;ships.push(f)})}
 /* keeps ships sailing just out of sight around you, and lets far ones go */
 function populate(dt){ships=ships.filter(s=>s.me||s.sink||hypot(s.x-me.x,s.y-me.y)<2700);
  for(const k in LAIRS){const l=LAIRS[k];if(!S.slain.includes(k)&&hypot(l.x-me.x,l.y-me.y)<1500&&!ships.some(s=>s.key===k))add([k,...l.with],l.x,l.y,l)}
- if((spawnT-=dt)>0)return;spawnT=rnd(3,7);const w=waters(me.x,me.y),n=f=>ships.filter(s=>live(s)&&!s.lair&&s.fac===f).length;
+ if(S.tut!==null)return;/* calm seas while learning */if((spawnT-=dt)>0)return;spawnT=rnd(3,7);const w=waters(me.x,me.y),n=f=>ships.filter(s=>live(s)&&!s.lair&&s.fac===f).length;
  const can=[n('corsair')<w.cap&&'corsair',n('merchant')<2&&'merchant',n('crown')<(S.wanted>1?4:2)&&'crown',n('corsair')+n('crown')<4&&random()<.35&&'fight',!crates.some(c=>c.drift)&&'flotsam'].filter(Boolean);
  const kind=can.includes('corsair')&&random()<.4?'corsair':can.includes('crown')&&random()<S.wanted*.15?'crown':can[random()*can.length|0];if(!kind)return;
  for(let t=0;t<12;t++){const a=rnd(0,TAU),d=me.view+rnd(250,1000),x=me.x+cos(a)*d,y=me.y+sin(a)*d;
@@ -281,7 +288,7 @@ function hurt(s,d,u=rnd(-.4,.4),w=rnd(-.9,.9),soft){if(s.sink)return;s.hp=max(0,
  for(let j=0;j<14;j++)bits.push({x:s.x+rnd(-20,20),y:s.y+rnd(-20,20),vx:rnd(-30,30),vy:rnd(-30,30),t:rnd(.8,1.8),m:1.8,r:rnd(8,16),c:'#33464a',g:12});
  if(!s.me&&me){const n=2+s.ship*1+(s.boss?3:0);for(let j=0;j<n;j++){const q=j/n*TAU+rnd(-.3,.3),R=s.len*.5+rnd(35,70);crates.push({x:s.x+cos(q)*R,y:s.y+sin(q)*R,g:Math.round(s.gold/n),heal:j===0,t:90,p:random()*9})}}}}
 
-function think(s,dt){let o,want=s.a;
+function think(s,dt){if(s.hulk){s.sail=0;return 0}let o,want=s.a;
  if(!me||s.me)o=nearest(s);
  else{const safe=portNear(me.x,me.y,330);o=nearest(s,(o,q)=>o.me?q<(s.mad||(s.angry||0)>time?950:560)&&((s.angry||0)>time||!safe):!s.boss&&q<(s.mad?800:520));s.mad=!!o}
  if(s.fac==='merchant'){/* sail from port to port, run from trouble */s.sail=3;if(!s.to||hypot(s.to.x-s.x,s.to.y-s.y)<s.to.r+260)s.to=PORTS.filter(p=>p!==s.to&&hypot(p.x-s.x,p.y-s.y)<6500)[random()*4|0]||PORTS[random()*8|0];
@@ -340,7 +347,7 @@ function step(dt){time+=dt;wind+=sin(time*.07)*.02*dt;
    harbour=portNear(me.x,me.y,230)||null;const w=waters(me.x,me.y).name;if(here!=='edge'&&!p&&here!==w){here=w;say(w)}else if(here==='edge'&&max(abs(me.x),abs(me.y))<HALF-400)here=w;
    if((saveT-=dt)<=0){saveT=4;reveal(me.x,me.y,me.view);persist()}else if(saveT*4%1<dt*4)reveal(me.x,me.y,me.view)}
   else{harbour=null;digAt=null}
-  if(live(me))explore(dt);
+  if(live(me)){explore(dt);learn(dt)}
   if(me.sink&&!endT){endT=5;say('Your ship is lost')}if(endT&&(endT-=dt)<=0){endT=0;port('Your ship went down with half the gold aboard. The crew dragged themselves back here and refitted her.')}}
  else if(mode==='title'&&(ships.filter(live).length<2||!ships.some(s=>team(s)&&live(s))))attract()}
 
@@ -353,7 +360,29 @@ function dock(){if(mode!=='play'||!harbour||!live(me))return;const i=PORTS.index
  if(S.hp<.4){S.hp=.4;t+=' The dockhands patched the worst holes for free.'}
  const n=PORTS.map((p,k)=>[hypot(p.x-harbour.x,p.y-harbour.y),k]).filter(([,k])=>!S.ports.includes(k)&&!S.heard.includes(k)).sort((a,b)=>a[0]-b[0])[0];
  if(n){S.heard.push(n[1]);t+=` A sailor tells you of ${PORTS[n[1]].name}, now marked on your map.`}
- mode='port';S.sea=null;persist();port(t)}
+ if(S.tut===6)teach(7);mode='port';S.sea=null;persist();port(t)}
+
+/* ---------- tutorial: each step sets its scene and watches for the player doing it ---------- */
+const touch=matchMedia('(pointer:coarse)').matches,key=(k,t)=>touch?`<kbd>${t}</kbd>`:`<kbd>${k}</kbd>`;
+let tutAt=null,tutN=0,tutLast=0;
+/* open water about d away, as close to straight ahead as the islands allow */
+function clearing(d){for(let i=0;i<40;i++){const a=me.a+(i%2?1:-1)*i*.16,q=d*(1+(i%5)*.06),x=me.x+cos(a)*q,y=me.y+sin(a)*q;if(abs(x)<HALF-200&&abs(y)<HALF-200&&!WORLD.some(o=>hypot(o.x-x,o.y-y)<o.r+110))return{x,y}}return{x:me.x+d,y:me.y}}
+const spare=k=>ships.find(s=>s.lesson===k&&live(s));
+const LESSONS=[
+ {h:'Steer your ship',t:()=>`Hold ${key('A','Left')} or ${key('D','Right')} to turn. Bigger ships turn slower.`,go(){tutN=0;tutLast=me.a},ok(){tutN+=abs(ad(me.a,tutLast));tutLast=me.a;return tutN>1.1}},
+ {h:'Raise the sails',t:()=>`Press ${key('W','Sail +')} until the sails are full. ${key('S','Sail −')} lowers them to slow down.`,go(){if(me.sail===3)me.sail=1},ok:()=>me.sail===3},
+ {h:'Catch the wind',t:()=>`The Wind arrow, top right, shows where it blows. Turn until your bow points the same way: that is your fastest course.`,go(){tutN=0},ok(dt){tutN=cos(ad(me.a,wind))>.75?tutN+dt:0;return tutN>1}},
+ {h:'Collect loot',t:()=>`Sail over the floating crates. Gold is aboard now, but only safe once you dock. White crates patch your hull.`,go(){const p=clearing(330);for(let i=0;i<3;i++)crates.push({x:p.x+cos(i*2.1)*34,y:p.y+sin(i*2.1)*34,g:20,heal:i===0,t:900,p:i*2,lesson:1});tutN=3},ok(){const l=crates.filter(c=>c.lesson);tutAt=l[0]||null;return!l.length}},
+ {h:'Fire a broadside',t:()=>`Cannons fire from your sides, not the front. Bring the old hulk into a pale arc beside you, then hold ${key('Space','Fire')}.`,go(){const p=clearing(460),f=foe('hulk');Object.assign(f,p,{a:rnd(0,TAU),lesson:'hulk',hulk:1,trade:'Old hulk',key:'hulk',sail:0});f.max=48;ships.push(f)},ok(){const f=ships.find(s=>s.lesson==='hulk');if(!f)this.go();tutAt=f&&live(f)?f:null;return!!f&&!live(f)}},
+ {h:'Win a real fight',t:()=>`A corsair sloop! Keep it at your side and keep moving. Shots through its bow or stern do 60% more damage. Steer clear of the wreck afterwards.`,go(){const p=clearing(780);add(['sloop'],p.x,p.y);const f=ships[ships.length-1];f.lesson='foe';f.hp=f.max=40;f.angry=time+60},ok(){const f=ships.find(s=>s.lesson==='foe');if(!f)this.go();else{if(live(f))f.angry=time+5;tutAt=live(f)?f:null}return!!f&&!live(f)}},
+ {h:'Return to port',t:()=>`Grab the crates, then follow the gold arrow. Inside the dashed ring, ${touch?'tap <kbd>Dock</kbd>':'press <kbd>Enter</kbd>'}. Enemies leave you alone near a harbour.`,go(){},ok(){tutAt=S.ports.map(i=>PORTS[i]).sort((a,b)=>hypot(a.x-me.x,a.y-me.y)-hypot(b.x-me.x,b.y-me.y))[0];return false}},
+ {h:'Spend your gold',port:1,t:()=>`Your gold is safe now. Repair your hull first, then open Upgrades and buy something: Heavier shot or Hull plating are good first picks. When you are ready, press Set sail.`,go(){},ok:()=>false},
+ {h:'Read the map',t:()=>`${touch?'Tap the small map':'Press <kbd>M</kbd>'} to see where you have been. Red X marks are bosses, so stay away until you are stronger. Red X marks on beaches are treasure: stop beside one to dig.`,go(){},ok:()=>false}];
+const lesson=()=>S.tut===null?null:LESSONS[S.tut];
+function teach(n){tutAt=null;S.tut=n>=LESSONS.length?null:n;crates=crates.filter(c=>!c.lesson);ships=ships.filter(s=>!s.lesson||s.sink);
+ const l=lesson(),shop=!!l?.port;$('tut').hidden=!l||shop;$('tip').hidden=!shop;if(!l)return;
+ if(shop)$('tip').innerHTML=l.t();else{$('th').textContent=l.h;$('tt').innerHTML=l.t();$('tpip').innerHTML=LESSONS.map((_,i)=>`<i class="${i<=n?'on':''}"></i>`).join('')}if(me&&!shop)l.go()}
+function learn(dt){const l=lesson();if(l&&l.ok(dt)){ding();teach(S.tut+1);persist()}}
 
 /* ---------- port ---------- */
 const repairCost=()=>S.hp>.999?0:Math.ceil((1-S.hp)*player().max*.35);
@@ -362,7 +391,7 @@ let tab='ships',look=null;const TABS={ships:'Ships',guns:'Cannons',ups:'Upgrades
 function berth(){const p=PORTS[S.at],old=me,n=look??S.ship;clear();isles=WORLD;me=player(n);me.docked=true;me.sail=1;me.hp=max(1,me.max*(n===S.ship||S.own.includes(n)?S.hp:1));const d=p.r+88+me.len*me.beam*1.25;me.x=p.x+cos(p.da)*d;me.y=p.y+sin(p.da)*d;me.a=p.da+PI/2;
  const w=wear(me);if(w>.02){me.marks=old?.me&&old.ship===n?old.marks:[];if(!scars(me).length)me.marks=Array.from({length:4+w*16|0},()=>({u:rnd(-.4,.38),w:rnd(-.9,.9),r:rnd(.75,1.25),h:random()*w,p:random()*9}))}me.ship=n;ships=[me];wind=p.da+2.2}
 const portView=()=>{const wide=W>820,pw=wide?min(600,W*.54):0,ph=wide?0:H*.64,vw=W-pw,vh=H-ph,z=clamp(min(vw,vh)*(wide?.66:.8)/(me.len*1.25),1,4.2);return{z,x:me.x+pw/2/z,y:me.y+ph/2/z}};
-function port(news){if(mode!=='port'){tab='ships';look=null;slot=0}mode='port';calm();for(const i of['hud','title','paused','map'])$(i).hidden=true;$('port').hidden=false;berth();if(news)$('news').textContent=news;
+function port(news){if(mode!=='port'){tab='ships';look=null;slot=0}mode='port';calm();for(const i of['hud','title','paused','map'])$(i).hidden=true;$('port').hidden=false;berth();if(news)$('news').textContent=news;$('tip').hidden=!lesson()?.port;if(lesson()?.port)$('tip').innerHTML=lesson().t();
  $('pname').textContent=PORTS[S.at].name;$('pg').textContent=S.gold+' gold';
  const full=player().max,fix=repairCost();$('rep').innerHTML=`<b>Hull ${Math.round(full*S.hp)} / ${full}</b><div><i style="width:${S.hp*100}%"></i></div><button data-repair="1" ${!fix||!S.gold?'disabled':''}>${!fix?'Fully repaired':S.gold<fix?`Repair ${S.gold} gold's worth`:`Repair for ${fix}`}</button>${S.wanted?`<button data-fine="1" ${S.gold<fine()?'disabled':''}>Bribe the Crown for ${fine()}</button>`:''}`;
  $('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
@@ -582,6 +611,7 @@ function draw(){
  for(const s of ships){const seenBy=s.me?1:clamp((V-far(s))/70,0,1);if(s.sink>=1||!seenBy)continue;g.save();g.translate(s.x,s.y);g.globalAlpha=seenBy;if(s.sink){const f=s.sink,k=1-(1-f)**2,L=s.len;g.globalAlpha=seenBy*(1-.45*f)*min(1,(1-f)*5);for(const e of[-1,1]){g.save();g.rotate(s.a);g.translate(e*k*L*.22,0);g.rotate(e*k*.55);g.scale(1-k*.35,1-k*.25);g.beginPath();g.moveTo(e*L*1.2,-L);for(let i=-4;i<=4;i++)g.lineTo((i%2?1:-1)*L*.03,i/4*L);g.lineTo(e*L*1.2,L);g.closePath();g.clip();g.rotate(-s.a);drawShip(g,s);g.restore()}}else drawShip(g,s);g.restore();
   if(!s.sink&&!s.me&&mode!=='title'&&seenBy===1){const w=max(44,s.len*.7),y=s.y-s.len*.5-22;g.fillStyle='#06363fcc';g.fillRect(s.x-w/2-2,y-2,w+4,9);const foeish=hostile(s,me||s);g.fillStyle=foeish?'#d92b3a':'#fff';g.fillRect(s.x-w/2,y,w*s.hp/s.max,5);const nm=s.trade||SIDES[s.fac].name;if(nm&&!s.boss){g.font='500 15px Rubik,sans-serif';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#06363f';g.lineWidth=4;g.strokeText(nm,s.x,y-8);g.fillStyle='#fff';g.fillText(nm,s.x,y-8)}if(s.boss){g.fillStyle='#fff';g.font='22px "Pirata One",serif';g.textAlign='center';g.fillText(s.boss,s.x,y-8)}}}
  for(const b of balls){if(far(b)>V)continue;const r=b.G.r,h=b.G.lob?sin((1-b.t/b.m)*PI):0;g.fillStyle='#06363f44';g.beginPath();g.arc(b.x+4+h*12,b.y+8+h*40,r*.8,0,TAU);g.fill();g.fillStyle='#14202a';g.beginPath();if(b.G.chain){const q=time*30;g.arc(b.x+cos(q)*5,b.y+sin(q)*5,r,0,TAU);g.arc(b.x-cos(q)*5,b.y-sin(q)*5,r,0,TAU)}else g.arc(b.x,b.y-h*24,r*(1+h*.8),0,TAU);g.fill();g.fillStyle='#8fa0a8';g.beginPath();g.arc(b.x-r*.3,b.y-h*24-r*.35,r*.32*(1+h*.8),0,TAU);g.fill()}
+ if(tutAt&&mode==='play'&&!tutAt.port){const q=(tutAt.len||30)*.75+8+sin(time*4)*4;g.strokeStyle='#ffd23f';g.lineWidth=2.5;g.setLineDash([9,8]);g.lineDashOffset=-time*16;g.beginPath();g.arc(tutAt.x,tutAt.y,q,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0}
  bits.forEach(p=>p.low||far(p)<V&&bit(p));g.globalAlpha=1;
  if(berthed&&tab==='guns'&&look===null){const L=me.len,q=((slot+.5)/me.guns-.5)*L*.62,y=L*me.beam*1.25;g.save();g.translate(me.x,me.y);g.rotate(me.a);g.strokeStyle='#ffd23f';g.lineWidth=1.4;for(const e of[-1,1]){g.beginPath();g.arc(q,e*y,L*.045+1.5,0,TAU);g.stroke()}g.restore()}
  if(me&&!berthed)fog(z,V);
@@ -589,8 +619,9 @@ function draw(){
  if(mode!=='play')return;const arrow=(o,c,label)=>{const x=(o.x-cam.x)*z,y=(o.y-cam.y)*z;if(abs(x)<W/2-10&&abs(y)<H/2-10)return;const k=min((W/2-26)/abs(x||1),(H/2-26)/abs(y||1)),X=W/2+x*k,Y=clamp(H/2+y*k,W<700?270:26,H-60);
   g.save();g.translate(X,Y);g.rotate(Math.atan2(y,x));g.fillStyle=c;g.strokeStyle=c==='#fff'?'#06363f':'#fff';g.lineWidth=2;g.beginPath();g.moveTo(14,0);g.lineTo(-9,-10);g.lineTo(-4,0);g.lineTo(-9,10);g.closePath();g.fill();g.stroke();g.restore();
   if(label){g.font='500 14px Rubik,sans-serif';g.textAlign=X>W/2?'right':'left';g.fillStyle='#fff';g.strokeStyle='#06363f';g.lineWidth=4;g.lineJoin='round';const tx=X+(X>W/2?-22:22);g.strokeText(label,tx,Y+5);g.fillText(label,tx,Y+5)}};
- const hp=S.ports.map(i=>PORTS[i]).sort((a,b)=>far(a)-far(b))[0];if(hp)arrow(hp,'#fff',hp.name);
- for(const s of ships)if(!s.me&&live(s)&&far(s)<V)arrow(s,hostile(s,me)?'#d92b3a':'#7fb2ec')}
+ const hp=S.ports.map(i=>PORTS[i]).sort((a,b)=>far(a)-far(b))[0];if(hp&&hp!==tutAt)arrow(hp,'#fff',hp.name);
+ if(tutAt)arrow(tutAt,'#ffd23f',tutAt.name||'');
+ for(const s of ships)if(!s.me&&live(s)&&far(s)<V&&s!==tutAt)arrow(s,hostile(s,me)?'#d92b3a':'#7fb2ec')}
 /* fog of war: thick where you have never been, thin over charted water, clear within sight */
 const fc=document.createElement('canvas'),fg=fc.getContext('2d');
 const mist=(()=>{const c=document.createElement('canvas');c.width=c.height=NS;const x=c.getContext('2d'),d=x.createImageData(NS,NS);for(let i=0;i<NS*NS;i++){const v=noiseData[i*4]/255;d.data.set([150,170,178,clamp((v-.3)*300,0,170)],i*4)}x.putImageData(d,0,0);return fg.createPattern(c,'repeat')})();
@@ -604,11 +635,40 @@ function drift(c){g.save();g.translate(c.x,c.y+sin(time*1.6+c.p)*2);g.rotate(c.p
  else{g.globalAlpha=.55;softly(g,'#d8fbf6',0,0,24,2);g.globalAlpha=1;for(let i=-2;i<3;i++){g.fillStyle=i%2?'#8b6b47':'#6d5031';g.fillRect(-18,i*7-3,36,6)}g.fillStyle='#d92b3a';g.beginPath();g.ellipse(0,0,6,8,0,0,TAU);g.fill();g.fillStyle='#e3a877';g.beginPath();g.arc(0,0,4,0,TAU);g.fill();g.strokeStyle='#e3a877';g.lineWidth=3;const w=sin(time*7)*4;g.beginPath();g.moveTo(3,-6);g.lineTo(12+w,-14);g.moveTo(3,6);g.lineTo(12-w,14);g.stroke()}g.restore()}
 function cross(o){const x=o.x+o.r*.55*cos(o.s),y=o.y+o.r*.55*sin(o.s),q=13;g.globalAlpha=.8;softly(g,'#cdb27f',x,y,24,1);g.globalAlpha=1;g.lineCap='round';g.strokeStyle='#8f1d22';g.lineWidth=6;g.beginPath();g.moveTo(x-q,y-q);g.lineTo(x+q,y+q);g.moveTo(x+q,y-q);g.lineTo(x-q,y+q);g.stroke();g.lineCap='butt';
  if(digAt===o){g.strokeStyle='#ffd23f';g.lineWidth=6;g.beginPath();g.arc(x,y,31,-PI/2,-PI/2+TAU*dig);g.stroke();if(me.v>=35){g.font='500 18px Rubik,sans-serif';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#06363f';g.lineWidth=5;g.strokeText('Furl your sails to dig',me.x,me.y+62);g.fillStyle='#fff';g.fillText('Furl your sails to dig',me.x,me.y+62)}}}
+const dolphinArt=()=>paint('dolphin',68,40,8,x=>{
+ const G=(a,b,c)=>{const q=x.createLinearGradient(0,-8,0,8);q.addColorStop(0,a);q.addColorStop(.5,b);q.addColorStop(1,c);return q};
+ /* flukes, then flippers, then body over them */
+ x.fillStyle='#4c5d69';x.beginPath();x.moveTo(-22,0);x.bezierCurveTo(-25,-2,-28,-7,-32,-10);x.bezierCurveTo(-31,-6,-30,-3,-28.4,0);x.bezierCurveTo(-30,3,-31,6,-32,10);x.bezierCurveTo(-28,7,-25,2,-22,0);x.fill();x.strokeStyle='#2c3a44';x.lineWidth=.4;x.stroke();
+ for(const e of[-1,1]){x.fillStyle=e<0?'#5f727e':'#42525d';x.beginPath();x.moveTo(12,e*4.6);x.bezierCurveTo(9,e*8,5,e*11,.5,e*12.4);x.bezierCurveTo(1,e*9.4,3,e*7,5.4,e*4.8);x.fill()}
+ const body=()=>{x.beginPath();x.moveTo(33,0);x.bezierCurveTo(32.6,-1.5,28,-1.8,26,-2);x.bezierCurveTo(23,-4.8,17,-6.3,9,-6.3);x.bezierCurveTo(-3,-6.2,-13,-3.8,-23,-1.2);x.lineTo(-23,1.2);x.bezierCurveTo(-13,3.8,-3,6.2,9,6.3);x.bezierCurveTo(17,6.3,23,4.8,26,2);x.bezierCurveTo(28,1.8,32.6,1.5,33,0);x.closePath()};
+ body();x.fillStyle=G('#a9bac3','#5a6e7b','#56666f');x.fill();x.save();x.clip();
+ /* dark cape along the back, wet highlight on the sunny side */
+ x.shadowColor='#2d3d49';x.shadowBlur=14;x.fillStyle='#35464f';x.beginPath();x.ellipse(1,.4,24,2.9,0,0,TAU);x.fill();x.shadowBlur=0;
+ let q=x.createLinearGradient(0,-6,0,0);q.addColorStop(0,'#ffffff00');q.addColorStop(.45,'#f2fbff70');q.addColorStop(1,'#ffffff00');x.fillStyle=q;x.beginPath();x.ellipse(9,-2.9,15,1.5,.05,0,TAU);x.fill();
+ q=x.createLinearGradient(0,2,0,6.5);q.addColorStop(0,'#0a162000');q.addColorStop(1,'#0a162080');x.fillStyle=q;x.fillRect(-25,0,60,8);
+ x.strokeStyle='#26343d80';x.lineWidth=.5;x.beginPath();x.moveTo(26,-2);x.quadraticCurveTo(24.4,0,26,2);x.stroke();x.restore();
+ for(const e of[-1,1]){x.fillStyle='#10191f';x.beginPath();x.arc(21.6,e*4.1,.62,0,TAU);x.fill()}x.fillStyle='#1b272e';x.beginPath();x.ellipse(17.6,0,.8,.5,0,0,TAU);x.fill();
+ /* dorsal fin seen from above, with its shadow */
+ x.fillStyle='#16222a70';x.beginPath();x.moveTo(3,.6);x.quadraticCurveTo(-4,4,-8.5,3.6);x.quadraticCurveTo(-5,1.6,-5,.6);x.fill();x.fillStyle='#4f626e';x.beginPath();x.moveTo(4,0);x.quadraticCurveTo(-3,-1.3,-8,-.2);x.quadraticCurveTo(-3,1.2,4,0);x.fill();x.strokeStyle='#8fa3ae';x.lineWidth=.35;x.beginPath();x.moveTo(3.4,-.1);x.quadraticCurveTo(-3,-1.1,-7.4,-.3);x.stroke()});
+const dolphinDeep=()=>paint('dolphind',68,40,3,x=>{put(x,dolphinArt());x.globalCompositeOperation='source-in';x.fillStyle='#0a2a38';x.fillRect(-34,-20,68,40)});
+/* drawn in slices so the tail beats and the back flexes */
+function swimmer(img,k,beat,amp){const n=14,w=img.width/n,W=img.w/n*k;for(let i=0;i<n;i++){const u=1-i/n,y=sin(beat-u*2.6)*amp*u*u;g.drawImage(img,i*w,0,w+.6,img.height,-img.w/2*k+i*W,-img.h/2*k+y,W+.25,img.h*k)}}
+/* one dolphin of a pod: glides under the surface, then arcs clear of it */
+function dolphin(cx,cy,R,a0,w,seed){const T=3.4+seed%1*.9,c=time/T+seed,u=c%1,at=t=>{const a=a0+w*t;return[cx+cos(a)*R,cy+sin(a)*R,a+PI/2]},[x,y,h]=at(0),leap=u>.62?(u-.62)/.38:-1,k=.54;
+ const splash=(age,sz)=>{if(age<0||age>1.3)return;const[X,Y]=at(-age),f=1-age/1.3;g.globalAlpha=f*.75;softly(g,'#e9fffb',X,Y,sz*(.5+age),1);g.globalAlpha=f*.22;g.strokeStyle='#e6f4f3';g.lineWidth=1.1;g.beginPath();g.arc(X,Y,sz*(.6+age*1.5),0,TAU);g.stroke();for(let i=0;i<6;i++){const q=i*1.05+seed*9,l=sz*(.6+age*1.8);g.globalAlpha=f*.8;g.fillStyle='#f3fffd';g.beginPath();g.arc(X+cos(q)*l,Y+sin(q)*l-sin(min(1,age)*PI)*9,1.3*f+.3,0,TAU);g.fill()}g.globalAlpha=1};
+ splash((u-.62)*T,8);splash((u<.62?u:u-1)*T,11);
+ g.save();g.translate(x,y);
+ if(leap<0){/* under water: dim, blue, shimmering */const d=.34+.2*sin(u/.62*PI+PI/2)**2;g.rotate(h);g.globalAlpha=d;swimmer(dolphinDeep(),k*.94,time*7+seed*9,2.4);g.globalAlpha=d*.55;swimmer(dolphinArt(),k*.94,time*7+seed*9,2.4)}
+ else{const z=sin(leap*PI),tilt=cos(leap*PI);/* foreshortened as it rises and dives */
+  g.save();g.translate(4+z*13,5+z*17);g.rotate(h);g.scale(1-.22*abs(tilt),1);g.globalAlpha=.34-.12*z;swimmer(dolphinDeep(),k,seed,.8);g.restore();
+  g.rotate(h);g.scale((1-.22*abs(tilt))*(1+z*.16),1+z*.16);g.globalAlpha=min(1,.45+z*2.2);swimmer(dolphinArt(),k,leap*5+seed,1.3);
+  if(z>.25)for(let i=0;i<5;i++){g.globalAlpha=.7*(1-leap);g.fillStyle='#f3fffd';g.beginPath();g.arc(-16-i*3.5-leap*8,sin(i*2.4+seed)*4,.9,0,TAU);g.fill()}}
+ g.restore();g.globalAlpha=1}
 /* scenery only: dolphins and whales by map square, gulls circling islands */
-function wildlife(x0,y0,hw,hh,V){if(!me)return;const n=700;for(let i=Math.floor(x0/n);i*n<x0+hw*2;i++)for(let j=Math.floor(y0/n);j*n<y0+hh*2;j++){const h=abs(sin(i*91.7+j*47.3)*43758)%1;if(h>.42)continue;const t=time*.09+h*50,x=(i+.5)*n+cos(t)*230,y=(j+.5)*n+sin(t)*230,a=t+PI/2;
+function wildlife(x0,y0,hw,hh,V){if(!me)return;const n=700;for(let i=Math.floor(x0/n);i*n<x0+hw*2;i++)for(let j=Math.floor(y0/n);j*n<y0+hh*2;j++){const h=abs(sin(i*91.7+j*47.3)*43758)%1;if(h>.42)continue;const t=time*(h<.1?.09:.2)+h*50,x=(i+.5)*n+cos(t)*230,y=(j+.5)*n+sin(t)*230,a=t+PI/2;
   if(hypot(x-me.x,y-me.y)>V-20||isles.some(o=>hypot(o.x-x,o.y-y)<o.r+50))continue;
   if(h<.1){const up=sin(time*.35+h*90);if(up<-.3)continue;g.save();g.translate(x,y);g.rotate(a);g.globalAlpha=clamp(up+.35,0,.75);g.fillStyle='#16323f';g.beginPath();g.ellipse(0,0,62,17,0,0,TAU);g.fill();g.beginPath();g.moveTo(-54,0);g.quadraticCurveTo(-78,-4,-92,-24);g.quadraticCurveTo(-82,0,-92,24);g.quadraticCurveTo(-78,4,-54,0);g.fill();if(up>.6){g.fillStyle='#e9fffb';for(let k=0;k<6;k++){g.beginPath();g.arc(30+cos(k)*7,sin(k*2)*7,3+3*(up-.6)*4,0,TAU);g.fill()}}g.restore()}
-  else for(let k=0;k<3;k++){const u=(time*.55+k*.37+h*9)%2;if(u>1)continue;g.save();g.translate(x-k*26*cos(a)-(k-1)*24*sin(a),y-k*26*sin(a)+(k-1)*24*cos(a));g.rotate(a);const l=sin(u*PI);g.fillStyle='#06363f30';g.beginPath();g.ellipse(5,8+l*10,13,4,0,0,TAU);g.fill();g.fillStyle='#24414e';g.beginPath();g.ellipse(0,0,15*(.6+l*.4),4.5,0,0,TAU);g.fill();g.beginPath();g.moveTo(-1,0);g.lineTo(-6,-7);g.lineTo(-5,0);g.fill();if(u<.15||u>.85){g.fillStyle='#e9fffb';g.beginPath();g.arc(u<.5?-10:12,0,5,0,TAU);g.fill()}g.restore()}}
+  else for(let k=0;k<5;k++)dolphin((i+.5)*n,(j+.5)*n,230+[0,26,-20,12,-34][k],t-[0,.13,.17,.33,.38][k],.2,h*13+k*.37)}
  g.lineCap='round';for(const o of isles){if(hypot(o.x-me.x,o.y-me.y)>V+o.r)continue;for(let k=0;k<3;k++){const t=time*(.22+k*.05)+o.s+k*2.1,R=o.r*(.7+k*.25),x=o.x+cos(t)*R,y=o.y+sin(t)*R,f=sin(time*7+k*2+o.s)*4;if(hypot(x-me.x,y-me.y)>V-20)continue;g.save();g.translate(x,y);g.rotate(t+PI);g.strokeStyle='#06363f33';g.lineWidth=3;g.beginPath();g.moveTo(-3,20);g.lineTo(14,20);g.stroke();g.strokeStyle='#fff';g.beginPath();g.moveTo(-11-f*.4,f);g.quadraticCurveTo(-5,-5,0,0);g.quadraticCurveTo(5,-5,11+f*.4,f);g.stroke();g.restore()}}g.lineCap='butt'}
 function pier(o){g.save();g.translate(o.x,o.y);g.setLineDash([10,12]);g.strokeStyle=harbour===o?'#fff':'#ffffff50';g.lineWidth=2;g.beginPath();g.arc(0,0,o.r+230,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
 function town(o){g.save();g.translate(o.x,o.y);put(g,townArt(o));g.restore()}
@@ -642,7 +702,7 @@ hold('tL','l');hold('tR','r');hold('tF','fire');$('tU').onpointerdown=()=>trim(1
 addEventListener('contextmenu',e=>e.preventDefault());
 const calm=()=>{for(const k in keys)keys[k]=0};
 function pause(){if(mode!=='play')return;calm();mode='paused';$('paused').hidden=false;$('resume').focus()}
-function openMap(){if(mode!=='play')return;calm();mode='map';$('map').hidden=false;chart($('big'),1);$('shut').focus()}
+function openMap(){if(mode!=='play')return;calm();mode='map';if(S.tut===8){teach(99);persist();say('Good hunting, captain!')}$('map').hidden=false;chart($('big'),1);$('shut').focus()}
 cv.addEventListener('click',e=>{if(mode!=='port')return;const v=portView(),x=(e.clientX-W/2)/v.z+v.x-me.x,y=(e.clientY-H/2)/v.z+v.y-me.y,u=x*cos(me.a)+y*sin(me.a),w=-x*sin(me.a)+y*cos(me.a);if(abs(u)<me.len*.5&&abs(w)<me.len*.45){look=null;tab='guns';slot=clamp(Math.floor((u/(me.len*.62)+.5)*S.load[S.ship].length),0,S.load[S.ship].length-1);port()}});
 $('mini').onclick=openMap;$('shut').onclick=()=>resume();$('dock').onclick=()=>dock();
 function resume(){mode='play';$('paused').hidden=$('map').hidden=true;document.activeElement?.blur()}
@@ -652,8 +712,10 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound: '+(muted?'off'
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(me)persist()}});
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
 const played=()=>S.kills>0||S.gold>0||S.ports.length>1||S.own.length>1||!!S.sea;
-$('start').onclick=()=>S.sea||!played()?setSail():port('Welcome back, captain.');
-$('fresh').onclick=()=>{const b=$('fresh');if(b.dataset.sure){S=blank();loadMap();store();setSail()}else{b.dataset.sure=1;b.textContent='Erase my save and start over'}};
+$('start').onclick=()=>{if(!S.sea&&!played())S.tut=0;return S.sea||!played()?setSail():port('Welcome back, captain.')};
+$('tskip').onclick=()=>{teach(99);persist();say('Good hunting, captain!')};
+$('learn').onclick=()=>{S.tut=0;S.sea?setSail():(S.hp=max(S.hp,.4),setSail())};
+$('fresh').onclick=()=>{const b=$('fresh');if(b.dataset.sure){S=blank();S.tut=0;loadMap();store();setSail()}else{b.dataset.sure=1;b.textContent='Erase my save and start over'}};
 
 /* ---------- loop ---------- */
 let last=0;
@@ -665,12 +727,12 @@ function frame(t){requestAnimationFrame(frame);const dt=min(.05,(t-last)/1000||0
  draw()}
 function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.own))S={...blank(),...migrate(v)}}catch{}
  loadMap();
- if(played()){$('start').textContent='Continue';$('fresh').hidden=false}
+ if(played()){$('start').textContent='Continue';$('fresh').hidden=$('learn').hidden=false}
  attract();if(d?.S&&d.at&&d.at!=='title'){if(S.sea){setSail();pause()}else port('The game was updated while you were in port.')}requestAnimationFrame(frame)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port};
+window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach};
 }
 </script>
 </body>
