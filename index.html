@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.23 2026-12-23">
+<meta name="version" content="1.24 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -181,8 +181,8 @@ const GUNS={
 const DECKS=[['.######......','.#########...','.#########...','.######......'],
  ['..######.......','.##########....','.#############.','.##########....','..######.......'],
  ['..##########........','.#############......','.################...','.##################.','.################...','.#############......','..##########........']];
-const BEARS=[30,64,130],STOWED=[1,2,3],AMMOROOM=20,HOLDROOM=40; /* the most each ship can carry at full speed; ammo stores and cargo holds a new ship comes with; what one of each carries */
-const BAYS={ammo:{name:'Ammo store',size:[1,1],tag:'Shot',cost:60,wt:3,txt:()=>`Carries ${AMMOROOM} shots`},cargo:{name:'Cargo hold',size:[1,1],tag:'Hold',cost:80,wt:2,txt:()=>`Room for ${HOLDROOM} goods`},bunks:{name:'Crew bunks',size:[2,1],tag:'Bunk',cost:120,wt:2,txt:()=>'Berths for 2 more sailors'},shop:{name:'Repair workshop',size:[2,2],tag:'Tool',cost:250,wt:3,one:1,txt:()=>'Mends the hull at sea up to 80%, using 1 wood for every 6 hull'}};
+const BEARS=[35,64,130],STOWED=[1,2,3],AMMOROOM=20,HOLDROOM=40; /* the most each ship can carry at full speed; ammo stores and cargo holds a new ship comes with; what one of each carries */
+const BAYS={ammo:{name:'Ammo store',size:[1,1],tag:'Shot',cost:60,wt:3,txt:()=>`Carries ${AMMOROOM} shots`},cargo:{name:'Cargo hold',size:[1,1],tag:'Hold',cost:80,wt:1,txt:()=>`Room for ${HOLDROOM} goods`},bunks:{name:'Crew bunks',size:[2,1],tag:'Bunk',cost:120,wt:2,txt:()=>'Berths for 2 more sailors'},shop:{name:'Repair workshop',size:[2,2],tag:'Tool',cost:250,wt:3,one:1,txt:()=>'Mends the hull at sea up to 80%, using 1 wood for every 6 hull'}};
 const PLATEWT=[2,4,6],PLATEPRICE=[80,180,360],plateCost=(n,l,z)=>z==='ram'?RAMPRICE[l]:Math.round(PLATEPRICE[l]*[1,1.6,2.6][n]/5)*5,HULLSIDE={bow:'Bow',port:'Port side',star:'Starboard side',stern:'Stern',ram:'Ram'},RAMPRICE=[60,100,160],noArm=()=>({bow:0,port:0,star:0,stern:0,ram:0});
 const DIR={[-1]:-PI/2,1:PI/2,2:0,3:PI},BANK={L:-1,R:1,B:2,S:3};
 const PIECE=it=>it.t==='gun'?GUNS[it.k]:BAYS[it.k],FACES=['port','bow','star','stern'],BANKS=[-1,2,1,3];
