@@ -4,6 +4,12 @@ An open-world pirate ship game that runs in the browser. Sail a foggy sea, fight
 
 To dig, sail beside an island marked with a red X and furl your sails.
 
+- **Base:** gather wood, stone, food and fresh water from resource islands, found a base on an empty island, raise buildings and set up supply camps
+- **Raids:** silence the cannon towers of enemy strongholds and land your crew, and defend your own base from raiding parties
+- **Crew:** hire sailors whose gunnery, helm, rigging and fighting skills change how the ship handles
+- **Quests:** a story chain, side goals and repeatable jobs in port
+- **Weather:** rain, fog, calms, storms with lightning, and whirlpools
+
 There is nothing to install or build. The whole game is `index.html`.
 
 ## Play it
@@ -28,7 +34,10 @@ A short hands-on tutorial starts on your first voyage. You can replay it from th
 | Space | Fire the side facing the nearest enemy |
 | Q / E | Fire the port or starboard side |
 | Enter | Dock, when inside a harbour ring |
+| B | Found a base, build a camp, or land the crew |
 | M | Map |
+| J | Quest log |
+| N | Music on or off |
 | P or Esc | Pause |
 
 Made for desktop browsers with a keyboard.
@@ -39,6 +48,10 @@ The numbers are in plain tables near the top of the script in `index.html`:
 
 - `SHIPS`: health, speed, turning, cannon slots and price
 - `GUNS`: damage, reload, range and price of each cannon
+- `BUILD`, `CAMP`, `YIELD`, `GOODS`: base buildings, camps and goods
+- `CREW`, `NEED`, `SKILLS`: berths, minimum crew and sailor skills
+- `DEFENDERS`, `GRIT`, `PLUNDER`, `PARTIES`: strongholds and raiding parties
+- `QUESTS`, `SKIES`: quests and weather
 - `UPS`: upgrades and their first-level prices
 - `RELICS`: the special item each port sells
 - `FOES`: enemy ships, merchants and bosses, and the gold they drop
@@ -49,3 +62,7 @@ The numbers are in plain tables near the top of the script in `index.html`:
 - `SHOAL`, `GRIND`: how near land is too near, and how fast it damages ships
 
 Progress is saved in the player's own browser. The sea is drawn with WebGL 2 and falls back to a simpler look where that is unavailable. The fonts load from Google Fonts, and the game falls back to standard fonts when offline.
+
+## Releasing a new version
+
+Run `./release.sh "What changed"`. It stamps the next version number into the game, commits and pushes. The live site also counts the commits on GitHub, so the number on the title screen moves up with every push, even one made on the website.

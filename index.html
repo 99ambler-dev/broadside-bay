@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge a navy that also fights the corsairs. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
+<meta name="version" content="1.6 2026-12-23">
+<meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Hire sailors with their own skills. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--sea:#14697c;--deep:#06363f;--sail:#fff;--red:#d92b3a;--gold:#ffd23f}
@@ -29,6 +30,7 @@ button:disabled{cursor:default;opacity:.5}
 #title{position:fixed;inset:0;display:flex;align-items:center;padding:clamp(16px,6vw,90px);background:linear-gradient(90deg,#06363fe0,#06363f99 45%,#06363f00 85%);color:#fff;overflow:auto}
 #title h1{font-size:clamp(56px,11vw,120px)}
 #title p{max-width:36ch;margin:14px 0 22px;font-size:17px}
+#title .ver{position:absolute;right:18px;bottom:14px;font-size:14px;color:#ffffffc0}#paused .ver{font-size:14px;opacity:.7}
 #title .row{display:flex;flex-wrap:wrap;gap:12px}
 #title .row button:not(.go){background:#0f2a34cc;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80;padding:14px 22px}#title .row button:not(.go):hover{background:#fff;color:var(--deep)}#title .go:hover{background:#ee3b4b}
 </style>
@@ -38,6 +40,7 @@ button:disabled{cursor:default;opacity:.5}
     <p>An uncharted sea lies under the fog. Sail out, find its harbours, and sink every ship that flies another flag.</p>
     <div class="row"><button class="go" id="start">Set sail</button><button id="learn" hidden>Tutorial</button><button id="fresh" hidden>New game</button></div>
   </div>
+  <span class="ver"></span>
 </section>
 
 <style>
@@ -57,6 +60,11 @@ button:disabled{cursor:default;opacity:.5}
 #mini{width:clamp(96px,15vw,160px);aspect-ratio:1;border-radius:10px;border:3px solid #06363f;pointer-events:auto;cursor:pointer}
 #stat,#info>div,#info button,#mini{box-shadow:0 0 0 1.5px #8fe8d680}
 #dock{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:700;white-space:nowrap}
+#track{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff2e}#track:empty{display:none}#track b{display:block;color:var(--gold)}#track div+div{margin-top:6px}
+#goods{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff2e}#goods div{display:flex;justify-content:space-between}#goods .all{grid-column:1/-1}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#work{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;text-align:center}#work p{margin:0;background:#0f2a34e6;border-radius:8px;padding:7px 14px;font-size:15px}#work button{background:#fff;color:var(--deep);white-space:nowrap}#work button:disabled{opacity:.75}
+#alarm{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#a81f2ce6;border-radius:10px;padding:9px 16px;font-size:15px;text-align:center;max-width:min(420px,40vw)}#alarm div{height:8px;border-radius:4px;background:#0005;margin-top:6px;overflow:hidden}#alarm i{display:block;height:100%;background:#fff}
 #info button{background:#06363fd9;color:#fff;font-size:14px;padding:8px 12px}
 #msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:clamp(30px,6vw,54px)/1.05 "Pirata One",serif;text-shadow:0 2px 0 #06363f,0 0 18px #06363f;opacity:0;transition:opacity .4s;padding:0 16px}
 #keys{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:14px;text-shadow:0 1px 3px #06363f}
@@ -71,17 +79,21 @@ button:disabled{cursor:default;opacity:.5}
     <span id="hpt">Hull</span><div class="bar" id="hp"><i></i></div>
     <span id="sailt">Sails</span><div class="bar" id="sail"><i></i></div>
     <div id="guns"><div>Port<div class="bar" id="gp"><i></i></div></div><div>Starboard<div class="bar" id="gs"><i></i></div></div></div>
+    <div id="goods"></div>
+    <div id="track"></div>
   </div>
   <div id="info">
     <div id="bat"></div><div id="gold"></div>
-    <div id="wind">Wind <svg viewBox="-12 -12 24 24"><path id="warr" d="M10 0L-6-7L-2 0L-6 7Z" fill="#fff"/></svg></div>
+    <div id="wind"><span id="skyn">Fair</span> <svg viewBox="-12 -12 24 24"><path id="warr" d="M10 0L-6-7L-2 0L-6 7Z" fill="#fff"/></svg></div>
     <canvas id="mini" title="Open map"></canvas>
     <button id="pause">Pause</button>
   </div>
   <div id="tut" hidden><div id="tpip"></div><b id="th"></b><p id="tt" aria-live="polite"></p><button id="tskip">Skip tutorial</button></div>
+  <div id="alarm" hidden><span></span><div><i></i></div></div>
   <div id="msg" role="status"></div>
-  <div id="keys"><b>A D</b>steer<b>W S</b>sails<b>Space</b>fire<b>Q E</b>pick a side<b>M</b>map</div>
+  <div id="keys"><b>A D</b>steer<b>W S</b>sails<b>Space</b>fire<b>Q E</b>pick a side<b>M</b>map<b>J</b>quests<b>N</b>music</div>
   <button id="dock" hidden></button>
+  <div id="work" hidden><p></p><button id="act"></button></div>
 
 </div>
 
@@ -99,7 +111,7 @@ button:disabled{cursor:default;opacity:.5}
 #rep{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:0 20px 14px}#rep>div{flex:1 1 90px;height:12px;border-radius:6px;background:#ffffff24;overflow:hidden}#rep i{display:block;height:100%;background:var(--red)}
 #rep{grid-row:4}#shop main{grid-row:5;overflow:auto;touch-action:pan-y;padding:0 20px 24px;overscroll-behavior:contain}
 #tabs{display:flex;position:sticky;top:0;background:#0f2a34;z-index:1;margin-bottom:12px;border-bottom:1px solid #ffffff2e}
-#tabs button{flex:1;background:none;color:#bfd3d6;border-radius:0;padding:10px 4px;border-bottom:3px solid transparent}#tabs [aria-selected=true]{color:#fff;border-color:var(--red)}
+#tabs button{flex:1 1 auto;font-size:15px;white-space:nowrap;background:none;color:#bfd3d6;border-radius:0;padding:10px 4px;border-bottom:3px solid transparent}#tabs [aria-selected=true]{color:#fff;border-color:var(--red)}
 #shop main button:not([role]),#rep button{background:#fff;color:var(--deep);padding:8px 14px;font-size:15px}
 #shop main .alt{background:#ffffff1f!important;color:#fff!important}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 0;border-bottom:1px solid #ffffff1f}
@@ -108,21 +120,29 @@ button:disabled{cursor:default;opacity:.5}
 .st{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin-top:8px;max-width:330px}.st div{height:7px;border-radius:4px;background:#ffffff24}.st i{display:block;height:100%;border-radius:4px;background:#8fc7cf}
 #slots{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}#slots button{display:grid;justify-items:center;gap:5px;min-width:52px;background:#ffffff1a!important;color:#fff!important;padding:7px 9px!important;font-size:14px!important}#slots [aria-pressed=true]{box-shadow:0 0 0 2.5px var(--gold)}
 .brl{display:block;border-radius:2px 5px 5px 2px;box-shadow:0 0 0 1px #0006}
+#log{background:#06222cf0}.sheet{width:min(680px,94vw);background:#0f2a34;color:#eef5f5;border-radius:14px;padding:24px 26px;display:grid;gap:12px}.sheet h2{font-size:44px}.sheet>button{justify-self:start}.sheet h4{margin:14px 0 0;font-size:15px;font-weight:500;color:#bfd3d6}.sheet .item button{background:#ffffff1f;color:#fff}.item.won{opacity:.6}
+.hand{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,58px) 104px;gap:4px;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff1a;font-size:15px}.hand span{text-align:center;font-weight:700}.hand.top{margin-top:12px;color:#bfd3d6;font-size:13px;border-color:#ffffff40}.hand.top span{font-weight:400}.hand.top b{font:24px/1 "Pirata One",serif;color:#fff}.hand b{font-weight:500}#shop main .hand button{padding:6px 8px;font-size:14px;min-height:36px}
+.lack{color:#ff8f98}#bname{font:16px Rubik,sans-serif;background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:8px;padding:9px 12px;width:min(260px,100%)}
 .pip{display:flex;gap:4px;margin-top:8px}.pip i{width:26px;height:7px;border-radius:3px;background:#ffffff2b}.pip .on{background:var(--red)}
 </style>
 <section id="port" class="over" hidden>
   <div id="shop"><header><h2 id="pname"></h2><div id="pg"></div><button class="go" id="sailout">Set sail</button></header><p id="news"></p><p id="tip" hidden></p><div id="rep"></div>
   <main><div id="tabs" role="tablist"></div><div id="stock" role="tabpanel"></div></main></div>
 </section>
-<section id="map" class="over" hidden><div class="in"><canvas id="big" aria-label="Map of the explored sea"></canvas><p style="margin:0;color:#fff">Red X: boss lair. Yellow X: buried treasure.</p><button id="shut">Back to the ship</button></div></section>
+<section id="map" class="over" hidden><div class="in"><canvas id="big" aria-label="Map of the explored sea"></canvas><p style="margin:0;color:#fff">Red X: boss lair. Red flag: enemy stronghold. Yellow X: buried treasure.<br><span class="dot" style="background:#b57a3c"></span>Wood &nbsp; <span class="dot" style="background:#c3c9cb"></span>Stone &nbsp; <span class="dot" style="background:#e8b93c"></span>Food &nbsp; <span class="dot" style="background:#6cc4f2"></span>Fresh water</p><button id="shut">Back to the ship</button></div></section>
+<section id="log" class="over" hidden><div class="sheet"><h2>Quest log</h2><div id="quests"></div><button id="shutlog">Back to the ship</button></div></section>
 <section id="paused" class="over" hidden><div class="box"><h2>Paused</h2>
   <p>Cannons fire from the sides, so turn your flank to the enemy. Hitting a ship through its bow or stern does 60% more damage.</p>
-  <p>Gold is only safe once you dock. If you sink, half of what is aboard is lost. Enemies leave you alone in harbours unless you shoot first.</p>
+  <p>Gold is only safe once you dock. If you sink, half of what is aboard is lost, and some of your crew. Enemies leave you alone in harbours unless you shoot first.</p>
   <p>Blue ships are the Crown and green ones are merchants. Neither bothers you unless you attack them. Merchants are rich, but robbing them makes you wanted, and the Crown will hunt you until it cools off or you pay a bribe in port.</p>
   <p>See a red X on a beach? Sail beside it and furl your sails to dig.</p>
+  <p>Stop beside timber, quarry, farm and spring islands to gather goods. Found a base on a bigger empty island with B, then put up buildings there and camps on the islands that feed it.</p>
+  <p>Enemy strongholds are guarded by cannon towers. Destroy the towers, stop beside the island and press B to land your crew. Hold Space to give them covering fire. Raiders will come for your base too: watch for the warning.</p>
+  <p>Your crew runs the ship. Hire sailors in port: gunners reload faster, helmsmen turn faster, riggers set and furl the sails faster, and fighters win landings.</p>
+  <p>Watch the weather. Storms blow you along but swing the wind, shorten your sight and can strike you with lightning, fog hides ships from each other, and calm days are slow. Whirlpools drag ships in and tear them apart: leave at full sail, or lure enemies close.</p>
   <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and some patch your hull, but they go under after 15 seconds. Hugging the shore grinds your hull away.</p>
   <p>Sunk ships stay afloat as burning wrecks for 30 seconds. Hitting one costs about a third of your hull. Ramming hurts both ships equally. An armoured bow cuts your damage from both if you hit bow first.</p>
-  <button class="go" id="resume">Resume</button><button id="mute">Sound: on</button><button id="retreat">Give up: return to your last port, lose half the gold aboard</button></div></section>
+  <button class="go" id="resume">Resume</button><button id="mute">Sound effects: on</button><button id="tune">Music: on</button><button id="retreat">Give up: return to your last port, lose half the gold aboard</button><span class="ver"></span></div></section>
 
 <script>
 {
@@ -142,7 +162,7 @@ const GUNS={
  long:{name:'Long nine',cost:170,dmg:12,rel:3.3,range:600,spd:560,r:3.8,w:2.8,l:.95,c:'#3f5a63',txt:'Hits from far outside normal range.'},
  carr:{name:'Carronade',cost:230,dmg:20,rel:3.6,range:240,spd:390,r:5.4,w:5,l:.45,c:'#7d1f2a',txt:'Devastating, but only up close.'},
  chain:{name:'Chain gun',cost:50,dmg:3.5,rel:2.8,range:380,spd:410,r:2.6,w:3.4,l:.6,c:'#e9f4f2',chain:1,txt:'Shreds sails to slow a ship down.'},
- mortar:{name:'Mortar',cost:380,dmg:26,rel:5,range:520,spd:300,r:5,w:6,l:.35,c:'#3a2b52',lob:70,txt:'Lobs over islands and explodes on landing.'}};
+ mortar:{name:'Mortar',cost:380,dmg:26,rel:5,range:520,spd:300,r:5,w:6,l:.35,c:'#3a2b52',lob:70,txt:'Lobs shells over islands. They always fly the full range and explode only there.'}};
 const UPS=[
  {id:'hull',cost:80,name:'Hull plating',per:.15,txt:'+15% hull strength'},
  {id:'sail',cost:60,name:'Finer canvas',per:.07,txt:'+7% top speed'},
@@ -178,23 +198,49 @@ const RELICS={
  copper:{port:'Saltmarrow',name:'Copper bottom',cost:500,txt:'10% faster in every ship'},
  ember:{port:'Port Ember',name:'Ember powder',cost:450,txt:'Your hits set ships burning for extra damage'},
  charts:{port:'Halfmoon Quay',name:"The mapmaker's secret",cost:650,txt:'Marks every buried treasure on your map'},
- magpie:{port:'Kestrel Harbour',name:'Magpie figurehead',cost:250,txt:'Pulls in floating loot from twice as far'},
+ whistle:{port:'Kestrel Harbour',name:"The bosun's whistle",cost:300,txt:'Your crew sets and furls sails twice as fast'},
  ribs:{port:"Drift's End",name:'Ironwood ribs',cost:600,txt:'Your hull slowly mends at sea, up to 60%'},
  flag:{port:'Blackwater',name:'The black flag',cost:1000,txt:'25% more gold from every crate and chest'},
  storm:{port:'Stormhold',name:'Storm sails',cost:700,txt:'Headwinds no longer slow you down'}};
 const fine=()=>[0,30,75,135,210,300][S.wanted]; /* bribe: small crimes are cheap, sprees are not */
+/* 1 means a full crew of average hands; an empty deck drops to .65, masters reach about 1.23 */
+const skill=k=>.65+.35*S.crew.reduce((a,c)=>a+c[k],0)/(CREW[S.ship]*3);
 const has=k=>S.relics.includes(k);
 const danger=(x,y)=>hypot(x-PORTS[0].x,y-PORTS[0].y)/10500,waters=(x,y)=>WATERS.find(w=>danger(x,y)<w.to);
 const WORLD=(()=>{let q=20261;const R=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},l=[...PORTS];
  const palms=(r,n)=>Array.from({length:n},()=>{const a=R()*TAU,d=R()*r*.55;return[cos(a)*d,sin(a)*d,.8+R()*.45]});PORTS.forEach(p=>p.palms=palms(p.r*.8,4));
  for(let t=0;t<4000&&l.length<100;t++){const r=60+R()**2*200,x=(R()*2-1)*(HALF-350),y=(R()*2-1)*(HALF-350);
   if(l.some(o=>hypot(o.x-x,o.y-y)<o.r+r+(o.port?420:200))||Object.values(LAIRS).some(o=>hypot(o.x-x,o.y-y)<r+350))continue;l.push({x,y,r,s:R()*9,palms:palms(r,3+r/22|0)})}l.forEach((o,i)=>{if(!o.port&&i%4===1)o.tr=1});return l})();
+/* ---------- goods, base and camps: change these to rebalance building ---------- */
+const GOODS={wood:{name:'Wood',c:'#b57a3c',price:2,isle:'Timber island',camp:'lumber camp'},stone:{name:'Stone',c:'#c3c9cb',price:3,isle:'Quarry island',camp:'quarry'},food:{name:'Food',c:'#e8b93c',price:3,isle:'Farm island',camp:'farm'},water:{name:'Fresh water',c:'#6cc4f2',price:2,isle:'Spring island',camp:'well'}};
+const ROOM=[50,90,160],WILD=40,REGROW=5,GATHER=3; /* cargo room by ship; goods on a wild island; seconds per unit regrown; units gathered a second */
+const FOUND={wood:24,stone:12};
+const CAMP=[{wood:30,stone:15,gold:60},{wood:60,stone:40,gold:150},{wood:120,stone:90,gold:350}],YIELD=[0,6,12,20]; /* goods a minute sent to the base */
+const BUILD={
+ store:{name:'Storehouse',cost:[{wood:40,stone:10},{wood:90,stone:60,gold:150},{wood:200,stone:160,gold:400}],now:l=>`Holds ${CAP[l]} of each good`},
+ yard:{name:'Boatyard',cost:[{wood:50,stone:15},{wood:100,stone:50,gold:120},{wood:180,stone:120,gold:300}],now:l=>l?`Each wood repairs ${MEND[l]} hull`:'Repairs your ship with wood, not gold'},
+ houses:{name:'Houses',cost:[{wood:60,stone:20,food:20},{wood:120,stone:80,food:50},{wood:220,stone:180,food:100}],now:l=>l?`Settlers earn ${RENT[l]} gold a minute, using ${EAT[l]} food and ${EAT[l]} water`:'Settlers earn gold while they have food and water'},
+ battery:{name:'Shore battery',cost:[{wood:30,stone:60,gold:100},{wood:60,stone:130,gold:250},{wood:120,stone:260,gold:600}],now:l=>l?`${l*2} cannons fire on corsairs near your base`:'Cannons that fire on corsairs near your base'},
+ galley:{name:'Galley',cost:[{wood:40,stone:20,food:30},{wood:80,stone:50,food:60,gold:150},{wood:150,stone:110,food:120,gold:400}],now:l=>`A well fed crew reloads ${10+l*5}% faster`}};
+const CAP=[80,200,450,900],MEND=[0,4,7,10],RENT=[0,8,18,32],EAT=[0,2,4,6],TILL=[0,200,500,1000];
+WORLD.forEach((o,i)=>{o.i=i});{const near=WORLD.filter(o=>!o.port&&!o.tr&&o.r<125).sort((a,b)=>hypot(a.x-PORTS[0].x,a.y-PORTS[0].y)-hypot(b.x-PORTS[0].x,b.y-PORTS[0].y));near.forEach((o,k)=>o.res=['wood','stone','food','water'][k%4])}
+WORLD.forEach(o=>{if(!o.port&&!o.tr&&!o.res)o.site=1});
+/* ---------- enemy strongholds and raids ---------- */
+const CREW=[6,10,16],NEED=[2,4,7],LANDING=60,REBUILD=480; /* berths by ship; fewest hands that can sail it; seconds ashore; seconds until a beaten stronghold is back */
+const GRIT=[0,4,5,5,6,7,7,8,8] /* defenders' toughness by level */,DEFENDERS=[0,6,8,11,14,18,21,24,27],PLUNDER=[0,250,500,850,1250,1700,2100,2500,2900];
+{const l=WORLD.filter(o=>o.site),d=o=>danger(o.x,o.y);[.27,.42,.56,.72,.9].forEach((t,i)=>{const o=l.filter(o=>o.site&&!PORTS.some(p=>hypot(p.x-o.x,p.y-o.y)<900)).sort((a,b)=>abs(d(a)-t)-abs(d(b)-t))[0];delete o.site;o.den=i+1;o.name=['Gallows Rock','Blackjaw Den','Skullwater','Serpent Nest','Dreadhold'][i];o.da=o.s})}
+/* sailors: four skills from 1 to 5. A full crew of 3s runs a ship at its listed figures */
+const SKILLS={gun:['Gunnery','reloading'],helm:['Helm','turning'],rig:['Rigging','setting and furling sails'],fight:['Fighting','landings']};
+const NAMES='Abel Ada Amos Bess Boone Bram Cato Cora Dirk Dora Edda Eli Esme Finn Flora Gil Greta Hal Hester Ida Ike Jem Joan Jory Kit Lars Lena Luz Mabel Moss Nell Ned Oona Otto Pip Quill Rafe Rosa Ruth Saul Silas Tess Tom Una Vic Wren Yara Zeke'.split(' '),BYNAMES='Barnacle Blunt Brine Cask Cinder Cobb Crane Drake Fathom Flint Gale Gull Hook Keel Lantern Marlin Mast Pike Reef Rook Rust Salt Shanty Squall Stern Swift Tar Tide Vane Wick'.split(' ');
+const pick=l=>l[random()*l.length|0],sailor=(q=2.5)=>{const k=()=>clamp(Math.round(q+rnd(-1.6,1.6)),1,5);return{n:pick(NAMES)+' '+pick(BYNAMES),gun:k(),helm:k(),rig:k(),fight:k()}};
+const wage=(c,cut=1)=>Math.round((8+(c.gun+c.helm+c.rig+c.fight-4)**1.6*1.6)*cut);
+const DENS=WORLD.filter(o=>o.den);
 const SHOAL=26,GRIND=.04; /* how near land is too near, and the share of hull lost each second there */
 const RANGE=400,ARENA=1250,LOOT=15 /* seconds before loot from a sunk ship goes under */,SINK=30 /* seconds a wreck stays afloat */,WRECK=.35 /* share of max hull lost by hitting one */;
 const upCost=(u,l)=>Math.round(u.cost*1.7**l/5)*5 /* first level costs u.cost, each next one 70% more */,upMax=u=>5;
 
 /* ---------- save ---------- */
-const KEY='broadside-bay-1',blank=()=>({v:3,gold:0,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,wanted:0,dug:[],clues:[],relics:[],tut:null,taught:0,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
+const KEY='broadside-bay-1',blank=()=>({v:3,gold:0,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,hold:{wood:0,stone:0,food:0,water:0},crew:Array.from({length:4},()=>sailor(3)),hands:[],dens:{},raidAt:0,warned:0,base:null,camps:{},nat:{},clock:0,hint:[],wanted:0,q:{done:[],jobs:[],stat:{}},offers:[],dug:[],clues:[],relics:[],tut:null,taught:0,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
 /* first version had four ships and a chain shot upgrade: convert those saves and refund what is gone */
 function migrate(v){if(v.v===3)return v;if(v.v===2){const b=v.battle||0;v={...v,v:3,slain:[...(b>=5?['widow']:[]),...(b>=10?['king']:[])]};delete v.battle;return v}const o=v.own;v={...v,v:2,gold:v.gold+(o.includes(2)?1100:0)+(v.up?.chain?220:0),own:[...new Set(o.map(i=>[0,1,1,2][i]))],ship:[0,1,1,2][v.ship]||0,up:{...v.up}};delete v.up.chain;return migrate(v)}
 let S=blank(),muted=false;
@@ -210,20 +256,43 @@ const lv=id=>S.up[id]||0;
 
 /* ---------- sound ---------- */
 let ac,noise;
-function audio(){if(ac)return;try{ac=new AudioContext();noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1}catch{}}
+function audio(){if(ac)return;try{ac=new AudioContext();setTimeout(music,0);noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1}catch{}}
 function boom(f,len,vol,o){if(o&&me)vol*=clamp(1.3-hypot(o.x-me.x,o.y-me.y)/900,0,1);if(vol<.004)return;if(!ac||muted||mode!=='play')return;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise;l.type='lowpass';l.frequency.setValueAtTime(f,t);l.frequency.exponentialRampToValueAtTime(60,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(l).connect(g).connect(ac.destination);s.start(t,random()*.3,len)}
 function ding(){if(!ac||muted)return;[880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.07;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}
+
+/* ---------- music: an original shanty in 6/8, played live by the browser ----------
+   Each bar is note,length pairs (length in eighths, six to a bar) and a chord. */
+const TUNE=(()=>{const N={C:0,'C#':1,D:2,E:4,F:5,G:7,A:9,Bb:10,B:11},m=n=>12*(+n.slice(-1)+1)+N[n.slice(0,-1)],
+ bars=(t,c)=>t.split('|').map((b,i)=>({c:c.split(' ')[i],n:b.trim().split(' ').map(x=>{const[n,l]=x.split(':');return[m(n),+l]})})),
+ A=bars('A4:2 G4:1 F4:2 E4:1|D4:3 A3:3|D4:2 E4:1 F4:2 G4:1|A4:6|C5:2 B4:1 A4:2 G4:1|F4:2 G4:1 A4:3|G4:2 F4:1 E4:2 C4:1|D4:6','Dm Dm Dm Am C F C Dm'),
+ B=bars('D5:3 D5:2 C5:1|A4:2 C5:1 D5:3|F5:2 E5:1 D5:2 C5:1|A4:6|Bb4:2 C5:1 D5:2 Bb4:1|A4:2 F4:1 D4:3|E4:2 F4:1 G4:2 E4:1|D4:6','Dm Dm F Am Bb Dm A Dm'),
+ C=bars('F4:2 G4:1 A4:2 F4:1|G4:2 A4:1 Bb4:3|A4:2 G4:1 F4:2 E4:1|F4:3 C4:3|D4:2 E4:1 F4:2 D4:1|E4:2 F4:1 G4:3|F4:2 E4:1 D4:2 C#4:1|D4:6','F Gm F F Dm C A Dm');
+ return[...A,...A,...B,...B,...C,...A]})();
+const CHORD={Dm:[38,62,65,69],Am:[45,60,64,69],C:[36,60,64,67],F:[41,60,65,69],Bb:[34,62,65,70],A:[33,61,64,69],Gm:[43,62,67,70]};
+let tuneOn=true,band=null;try{tuneOn=localStorage.getItem(KEY+'-music')!=='off'}catch{}
+function music(){if(!ac||band)return;const out=ac.createGain();out.gain.value=0;out.connect(ac.destination);band={out,bar:0,at:ac.currentTime+.2};
+ /* a low wash of surf under everything */const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),d=ac.createGain();s.buffer=noise;s.loop=true;s.playbackRate.value=.5;f.type='lowpass';f.frequency.value=420;g.gain.value=.022;o.frequency.value=.11;d.gain.value=.013;o.connect(d).connect(g.gain);s.connect(f).connect(g).connect(ac.destination);s.start();o.start();band.surf=g;{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=noise;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.4;q.gain.value=0;s.connect(f).connect(q).connect(ac.destination);s.start();band.rain=q}setInterval(conduct,120)}
+function note(m,t,l,v,type,cut,a=.02){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);f.type='lowpass';f.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(v*.7,t+a,.08);g.gain.setTargetAtTime(0,t+l*.86,.045);o.connect(f).connect(g).connect(band.out);o.start(t);o.stop(t+l+.35);return o}
+function hit(t,f,l,v,type){const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;q.type=type;q.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+l);s.connect(q).connect(g).connect(band.out);s.start(t,random()*.5,l+.05)}
+function conduct(){const heard=tuneOn&&!document.hidden,now=ac.currentTime;band.out.gain.setTargetAtTime(heard?(mode==='play'?.5:mode==='paused'?.18:.42):0,now,.25);band.rain.gain.setTargetAtTime(muted||document.hidden||!me||mode==='port'?0:air.rain*.05,now,.4);band.surf.gain.setTargetAtTime(muted||document.hidden?0:.022,now,.3);if(!heard){band.at=now+.2;return}if(band.at<now)band.at=now+.1;
+ const war=mode==='play'&&me&&(raid||siege&&!siege.away||ships.some(s=>!s.me&&live(s)&&s.mad&&hostile(s,me)&&hypot(s.x-me.x,s.y-me.y)<620)),calm=mode==='port'||mode==='map';
+ while(band.at<now+.5){const e=war?.158:calm?.215:.188,t=band.at,b=TUNE[band.bar%TUNE.length],c=CHORD[b.c],turn=Math.floor(band.bar/TUNE.length)%2;let q=t;
+  for(const[m,l]of b.n){/* fiddle, doubled by a squeezebox an octave down */const o=note(m+12*(turn&&war?1:0),q,l*e,.075,'sawtooth',2100,.03),v=ac.createOscillator(),d=ac.createGain();v.frequency.value=5.6;d.gain.value=l>2?5:2;v.connect(d).connect(o.detune);v.start(q);v.stop(q+l*e+.3);if(!calm||turn)note(m-12,q,l*e,.05,'square',900,.04);q+=l*e}
+  /* bass on the beat, chords on the off-beats */note(c[0],t,e*2.6,.17,'triangle',600,.01);note(c[0]+(band.bar%2?7:12),t+e*3,e*2.4,.13,'triangle',600,.01);for(const k of[2,5])for(const m of c.slice(1))note(m,t+e*k,e*.8,.026,'sawtooth',1300,.008);
+  if(!calm){hit(t,130,.16,.5,'lowpass');hit(t+e*3,180,.12,.34,'lowpass');for(const k of[2,5])hit(t+e*k,6500,.05,.045,'highpass')}if(war){hit(t+e*1,150,.1,.3,'lowpass');hit(t+e*4,150,.1,.3,'lowpass');hit(t+e*5,240,.1,.36,'lowpass');note(c[0]-12,t,e*5.6,.12,'sawtooth',240,.02)}
+  band.at+=e*6;band.bar++}}
 
 /* ---------- world ---------- */
 let mode='title',ships=[],balls=[],bits=[],crates=[],isles=[],me,wind=0,time=0,loot=0,endT=0,slot=0,spawnT=0,saveT=0,here='',harbour=null,calmT=60,digAt=null,dig=0,cam={x:0,y:0},queue=[];
 const keys={};
 function mkShip(o){return {x:0,y:0,a:0,v:0,sail:2,marks:[],rig:1,sink:0,wake:0,flash:0,...o,max:o.hp,r:o.len*.36,guns:o.load.length,reach:max(...o.load.map(k=>GUNS[k].range)),cd:{[-1]:o.load.map(()=>0),1:o.load.map(()=>0)}}}
 function player(n=S.ship){const s=SHIPS[n],k=id=>1+UPS.find(u=>u.id===id).per*lv(id);
- return mkShip({...s,load:S.load[n],view:VIEW*k('spy'),hp:Math.round(s.hp*k('hull')),speed:s.speed*k('sail')*(has('copper')?1.1:1),turn:s.turn*k('rud'),dmg:k('dmg'),rate:k('crew'),prow:lv('ram'),me:true,fac:'me',flag:'#d92b3a',cloth:'#fff',hull:'#8a4b24'})}
+ return mkShip({...s,load:S.load[n],view:VIEW*k('spy'),sight:VIEW*k('spy'),hp:Math.round(s.hp*k('hull')),speed:s.speed*k('sail')*(has('copper')?1.1:1),turn:s.turn*k('rud'),dmg:k('dmg'),rate:k('crew'),prow:lv('ram'),me:true,fac:'me',flag:'#d92b3a',cloth:'#fff',hull:'#8a4b24'})}
 function foe(t,scale=1,fac='corsair'){const f=FOES[t],s=SHIPS[f.ship],c=SIDES[fac];
  return mkShip({...s,...f,hp:Math.round(f.hp*scale),gold:Math.round(f.gold*scale),speed:s.speed*.84,turn:s.turn*.85,rate:.72,dmg:f.dmg*(1+(scale-1)*.5),fac,flag:c.flag,cloth:c.sail||f.sail||'#f4c95d',hull:f.boss?'#33242a':c.hull||'#5d3b2c'})}
-function clear(){ships=[];balls=[];bits=[];crates=[];queue=[];loot=0;endT=0;spawnT=2;saveT=4;wind=rnd(0,TAU)}
-function setSail(){clear();isles=WORLD;me=player();const q=S.sea,p=PORTS[S.at];
+function clear(){raid=siege=null;pools=[];bolts=[];poolT=40;air.sight=SKIES[sky].sight;for(const o of WORLD)if(o.den)o.open=o.live=0;ships=[];balls=[];bits=[];crates=[];queue=[];loot=0;endT=0;spawnT=2;saveT=4;wind=rnd(0,TAU)}
+function setSail(){ashore=false;if(S.at===-1&&S.base&&!S.sea)for(const k of['food','water']){const n=min(12-S.hold[k],S.base.store[k],room());if(n>0){S.hold[k]+=n;S.base.store[k]-=n}}/* provisions for the voyage */
+ clear();isles=WORLD;me=player();const q=S.sea,p=place();
  if(q){me.x=q.x;me.y=q.y;me.a=q.a;loot=q.loot;me.hp=max(1,me.max*q.hp)}else{me.x=p.x+cos(p.da)*(p.r+150);me.y=p.y+sin(p.da)*(p.r+150);me.a=p.da;me.hp=me.max*S.hp;me.sail=1}
  ships.push(me);cam.x=me.x;cam.y=me.y;mode='play';here='';reveal(me.x,me.y,me.view);['title','port','paused','map'].forEach(i=>$(i).hidden=true);$('hud').hidden=false;
  if(lesson()?.port)S.tut++;teach(S.tut??99);if(S.tut===null&&!S.kills&&!q)add(['sloop'],me.x+cos(me.a)*980,me.y+sin(me.a)*980);document.activeElement?.blur()}
@@ -266,9 +335,9 @@ function lead(s,o,sp){const t=hypot(o.x-s.x,o.y-s.y)/sp;return[o.x+cos(o.a)*o.v*
 function aimOff(s,o,side,sp=430){const[x,y]=lead(s,o,sp);return ad(Math.atan2(y,x),s.a+side*PI/2)}
 /* every loaded gun on that side fires; guns that cannot reach the target hold their shot */
 function fire(s,side){if(s.sink)return false;const cd=s.cd[side],o=mark(s,(o,q)=>q<s.reach*1.12&&abs(aimOff(s,o,side))<.5),d=o?hypot(o.x-s.x,o.y-s.y):0;let n=0;
- s.load.forEach((k,i)=>{const G=GUNS[k];if(cd[i]>0||(o&&d>G.range*1.12))return;cd[i]=G.rel/s.rate;
+ s.load.forEach((k,i)=>{const G=GUNS[k];if(cd[i]>0||(o&&(d>G.range*1.12||G.lob&&d<G.range-G.lob-25)))return;/* mortars wait for a target near full range */cd[i]=G.rel/rateOf(s);
   queue.push({s,side,i,G,off:o?clamp(aimOff(s,o,side,G.spd),-.38,.38):0,d:o?hypot(...lead(s,o,G.spd)):G.range*.7,t:n++*.045+random()*.03})});return n>0}
-function launch(q){const{s,side,i,G}=q;if(s.sink)return;const u=((i+.5)/s.guns-.5)*s.len*.62,w=s.len*s.beam,c=cos(s.a),n=sin(s.a),x=s.x+c*u-n*w*side,y=s.y+n*u+c*w*side,a=s.a+side*PI/2+q.off+rnd(-.055,.055),t=(G.lob?clamp(q.d-w+rnd(-20,20),90,G.range):G.range*rnd(.93,1.08))/G.spd;
+function launch(q){const{s,side,i,G}=q;if(s.sink)return;const u=((i+.5)/s.guns-.5)*s.len*.62,w=s.len*s.beam,c=cos(s.a),n=sin(s.a),x=s.x+c*u-n*w*side,y=s.y+n*u+c*w*side,a=s.a+side*PI/2+q.off+rnd(-.055,.055),t=(G.lob?G.range-w:G.range*rnd(.93,1.08))/G.spd;
  balls.push({x,y,vx:cos(a)*G.spd,vy:sin(a)*G.spd,t,m:t,s,G});
  for(let j=0;j<4;j++)bits.push({x,y,vx:cos(a)*rnd(15,80)+rnd(-12,12),vy:sin(a)*rnd(15,80)+rnd(-12,12),t:rnd(.5,1.1),m:1.1,r:rnd(1,2)*G.r,c:'#fff',g:9});
  bits.push({x,y,vx:0,vy:0,t:.09,m:.09,r:G.r*2.1,c:'#ffd23f',g:0});boom((s.me?1000:600)-G.r*90,.3+G.r*.04,(s.me?.05:.025)*G.r,s)}
@@ -279,14 +348,37 @@ function splinters(x,y,n,c){for(let j=0;j<n;j++)bits.push({x,y,vx:rnd(-90,90),vy
 const wear=s=>1-s.hp/s.max,scars=s=>s.marks.filter(m=>m.h<=wear(s)+.001),
  fires=s=>{const d=wear(s);return s.docked||d<.38?[]:scars(s).slice(-Math.ceil((d-.38)/.62*(3+s.masts*1.7)))};
 function hurt(s,d,u=rnd(-.4,.4),w=rnd(-.9,.9),soft){if(s.sink)return;s.hp=max(0,s.hp-d);s.hitT=time;if(!soft)s.flash=.12;if(!soft||random()<.03){
- s.marks=scars(s);s.marks.push({u:clamp(u,-.42,.4),w:clamp(w,-.95,.95),r:rnd(.75,1.25),h:wear(s),p:random()*9});if(s.marks.length>30)s.marks.splice(random()*20|0,1)}if(s.hp<=0){s.hp=0;s.sink=.01;if(s.me){S.gold+=Math.floor(loot/2);S.sea=null;S.hp=1;persist()}else if(me){if(s.byMe){S.kills++;crime(s,1)}if(s.boss){S.slain.push(s.key);say(s.key==='king'?'The Drowned King is beaten. The sea is yours!':s.boss+' is sunk!')}}boom(300,1.4,.4,s);splinters(s.x,s.y,40,'#6b4028');
+ s.marks=scars(s);s.marks.push({u:clamp(u,-.42,.4),w:clamp(w,-.95,.95),r:rnd(.75,1.25),h:wear(s),p:random()*9});if(s.marks.length>30)s.marks.splice(random()*20|0,1)}if(s.hp<=0){s.hp=0;s.sink=.01;if(s.me){for(const k in S.hold)S.hold[k]=Math.floor(S.hold[k]/2);S.crew=S.crew.sort(()=>random()-.5).slice(0,max(NEED[S.ship],Math.ceil(S.crew.length*.6)));S.gold+=Math.floor(loot/2);S.sea=null;S.hp=1;persist()}else if(me){if(s.byMe){if(s.tower){stat('tower');stat('tower'+s.den.i)}else{S.kills++;if(s.fac==='corsair')stat('corsair');crime(s,1)}}if(s.boss){S.slain.push(s.key);say(s.key==='king'?'The Drowned King is beaten. The sea is yours!':s.boss+' is sunk!')}}boom(300,1.4,.4,s);splinters(s.x,s.y,40,'#6b4028');
  for(let j=0;j<14;j++)bits.push({x:s.x+rnd(-20,20),y:s.y+rnd(-20,20),vx:rnd(-30,30),vy:rnd(-30,30),t:rnd(.8,1.8),m:1.8,r:rnd(8,16),c:'#33464a',g:12});
- if(!s.me&&me){const n=2+s.ship*1+(s.boss?3:0);for(let j=0;j<n;j++){const q=j/n*TAU+rnd(-.3,.3),R=s.len*.5+rnd(35,70);crates.push({x:s.x+cos(q)*R,y:s.y+sin(q)*R,g:Math.round(s.gold/n),heal:j===0,t:LOOT,p:random()*9})}}}}
+ if(!s.me&&me&&!s.tower){if(s.fac==='merchant')for(let j=0;j<1+s.ship;j++)crates.push({x:s.x+rnd(-90,90),y:s.y+rnd(-90,90),good:Object.keys(GOODS)[random()*4|0],n:6+random()*8|0,g:0,t:LOOT,p:random()*9});const n=2+s.ship*1+(s.boss?3:0);for(let j=0;j<n;j++){const q=j/n*TAU+rnd(-.3,.3),R=s.len*.5+rnd(35,70);crates.push({x:s.x+cos(q)*R,y:s.y+sin(q)*R,g:Math.round(s.gold/n),heal:j===0,t:LOOT,p:random()*9})}}}}
 
+/* ---------- weather: speed, sight and swing are what it does to sailing ---------- */
+const SKIES={clear:{name:'Fair',speed:1,sight:1,swing:1,w:4},calm:{name:'Calm',speed:.86,sight:1.08,swing:.4,w:2},rain:{name:'Rain',speed:1.04,sight:.88,swing:2,rain:.55,storm:.35,w:3},storm:{name:'Storm',speed:1.2,sight:.72,swing:9,rain:1,storm:1,w:2},fog:{name:'Fog bank',speed:.92,sight:.55,swing:.6,fog:1,storm:.12,w:2}};
+let sky='clear',skyT=90,air={speed:1,sight:1,swing:1,rain:0,storm:0,fog:0},flash=0,boltT=6;
+function weather(dt){if((skyT-=dt)<=0){skyT=rnd(70,150);const l=Object.keys(SKIES).filter(k=>k!==sky&&!(k==='storm'&&sky==='calm')),t=l.reduce((a,k)=>a+SKIES[k].w,0);let q=random()*t;const next=S.tut!==null?'clear':l.find(k=>(q-=SKIES[k].w)<0)||'clear';if(next!==sky){sky=next;say({clear:'The sky clears',calm:'The wind drops',rain:'Rain sets in',storm:'A storm breaks!',fog:'Fog rolls in'}[sky])}}
+ const g=SKIES[sky],k=min(1,dt/6);for(const n in air)air[n]+=((g[n]||0)-air[n])*k;wind+=(sin(time*.21)+sin(time*.083))*.006*air.swing*dt;me.view=me.sight*air.sight;
+ flash=max(0,flash-dt*2.6);if(air.storm>.7&&(boltT-=dt)<=0){boltT=rnd(4,12);flash=1;strike()}
+ for(const b of bolts)b.t-=dt;bolts=bolts.filter(b=>b.t>0)}
+/* a bolt hits the sea, or a mast: 1 in 4 goes for you, 1 in 4 for another ship in sight */
+let bolts=[];
+function strike(){const q=random(),l=ships.filter(s=>!s.me&&!s.tower&&live(s)&&hypot(s.x-me.x,s.y-me.y)<me.view),s=q<.25&&live(me)&&!harbour?me:q<.5&&l.length?pick(l):null,x=s?s.x:me.x+rnd(-.8,.8)*me.view,y=s?s.y:me.y+rnd(-.6,.6)*me.view,pts=[];
+ let X=x+rnd(-170,170);for(let i=0;i<=14;i++){const u=i/14;pts.push([X+(x-X)*u+(i&&i<14?rnd(-26,26):0),y-680*(1-u)])}bolts.push({pts,t:.34,x,y,twig:4+random()*6|0});
+ if(s){hurt(s,s.max*rnd(.06,.1));s.rig=max(.1,s.rig-.25);for(let j=0;j<14;j++)bits.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:rnd(-90,90),vy:rnd(-90,90),t:rnd(.3,.8),m:.8,r:rnd(1,2.4),c:'#ffb21f',g:0});splinters(x,y,12,'#c98d55');if(s.me)say('Lightning strikes your mast!');boom(900,1.1,.6,s)}
+ else{for(let j=0;j<9;j++)bits.push({x,y,vx:rnd(-50,50),vy:rnd(-50,50),t:.8,m:.8,r:rnd(4,8),c:'#e9fffb',g:12});bits.push({x,y,vx:0,vy:0,t:.9,m:.9,r:5,c:'#e9fffb',g:60,ring:1})}setTimeout(()=>boom(130,2.6,.5),s?60:rnd(250,1500))}
+/* ---------- whirlpools: they drag ships round and in; the eye tears hulls apart ---------- */
+let pools=[],poolT=45;
+function whirl(dt){for(const w of pools){w.t-=dt;w.k=min(1,w.k+dt/5,w.t/6)}pools=pools.filter(w=>w.t>0&&hypot(w.x-me.x,w.y-me.y)<2600);
+ if(S.tut===null&&(poolT-=dt)<=0){poolT=air.storm>.6?rnd(25,55):rnd(70,150);if(pools.length<3)for(let i=0;i<14;i++){const a=rnd(0,TAU),d=me.view+rnd(0,700),q=rnd(150,240),x=me.x+cos(a)*d,y=me.y+sin(a)*d;if(max(abs(x),abs(y))>HALF-300||WORLD.some(o=>hypot(o.x-x,o.y-y)<o.r+q+(o.port||o.home?450:130)))continue;pools.push({x,y,r:q,t:rnd(60,110),k:0,s:random()*9});break}}
+ for(const w of pools){if(!w.seen&&hypot(w.x-me.x,w.y-me.y)<me.view-20&&w.k>.3){w.seen=1;say('Whirlpool! Keep clear')}
+  const drag=(o,f)=>{const dx=w.x-o.x,dy=w.y-o.y,q=hypot(dx,dy)||1;if(q>w.r)return 9e9;const k=(1-q/w.r)*w.k*f;o.x+=(dx/q*76*k-dy/q*95*k)*dt;o.y+=(dy/q*76*k+dx/q*95*k)*dt;return q};
+  for(const s of ships){if(s.tower)continue;const q=drag(s,1);if(q<w.r*.8)s.a+=.9*(1-q/w.r)*w.k*dt;if(q<34&&!s.sink){hurt(s,s.max*.13*dt*w.k,rnd(-.4,.4),rnd(-.8,.8),1);if(random()<dt*9)splinters(s.x,s.y,2,'#c98d55');if(s.me&&time>(w.say||0)){w.say=time+3;say('The whirlpool has you! Full sail!')}}}for(const c of crates)drag(c,1)}}
+/* sails take time to set: s.sail is the order, s.set is how far the crew has got */
+const reef=(l,v)=>{const i=clamp(Math.floor(v),0,2);return l[i]+(l[i+1]-l[i])*(v-i)};
 function think(s,dt){if(s.hulk){s.sail=0;return 0}let o,want=s.a;
  if(!me||s.me)o=nearest(s);
- else{const safe=portNear(me.x,me.y,330);o=nearest(s,(o,q)=>o.me?q<(s.mad||(s.angry||0)>time?950:560)&&((s.angry||0)>time||!safe):!s.boss&&q<(s.mad?800:520));s.mad=!!o}
- if(s.fac==='merchant'){/* sail from port to port, run from trouble */s.sail=3;if(!s.to||hypot(s.to.x-s.x,s.to.y-s.y)<s.to.r+260)s.to=PORTS.filter(p=>p!==s.to&&hypot(p.x-s.x,p.y-s.y)<6500)[random()*4|0]||PORTS[random()*8|0];
+ else{const safe=portNear(me.x,me.y,330);o=nearest(s,(o,q)=>o.me?q<(s.mad||(s.angry||0)>time?950:560)*min(1,air.sight+.1)&&((s.angry||0)>time||!safe):!s.boss&&q<(s.mad?800:520));s.mad=!!o}
+ if(s.raider&&siege&&!((s.angry||0)>time&&hypot(me.x-s.x,me.y-s.y)<700||hypot(me.x-s.x,me.y-s.y)<360)){/* bombard the base */const q=hypot(base.x-s.x,base.y-s.y),b=Math.atan2(base.y-s.y,base.x-s.x);want=q<base.r+280?b+(ad(s.a,b)<0?-1.5:1.5):b;s.sail=q<base.r+400?2:3;if(q<base.r+360&&(s.rc-=dt)<=0){s.rc=3;volley(s,s.x,s.y,base.x,base.y,2+s.ship)}}
+ else if(s.fac==='merchant'){/* sail from port to port, run from trouble */s.sail=3;if(!s.to||hypot(s.to.x-s.x,s.to.y-s.y)<s.to.r+260)s.to=PORTS.filter(p=>p!==s.to&&hypot(p.x-s.x,p.y-s.y)<6500)[random()*4|0]||PORTS[random()*8|0];
   want=Math.atan2(s.to.y-s.y,s.to.x-s.x);if(o&&hypot(o.x-s.x,o.y-s.y)<480)want=Math.atan2(s.y-o.y,s.x-o.x);if(!o)s.sail=2;
   if(o)for(const side of[-1,1])if(abs(aimOff(s,o,side))<.3)fire(s,side)}
  else if(!o){/* patrol */const h=s.lair||s;if(!s.wp||s.wpT<time||hypot(s.wp.x-s.x,s.wp.y-s.y)<140){s.wp={x:clamp(h.x+rnd(-900,900)*(s.lair?.4:1),-HALF+300,HALF-300),y:clamp(h.y+rnd(-900,900)*(s.lair?.4:1),-HALF+300,HALF-300)};s.wpT=time+25}
@@ -294,6 +386,7 @@ function think(s,dt){if(s.hulk){s.sail=0;return 0}let o,want=s.a;
  else{s.sail=3;const d=hypot(o.x-s.x,o.y-s.y),b=Math.atan2(o.y-s.y,o.x-s.x);want=b;
  if(d<RANGE*.72){const e=clamp((d-190)/260,-.5,.5),l=b-PI/2+e,r=b+PI/2-e;want=abs(ad(l,s.a))<abs(ad(r,s.a))?l:r;s.sail=2}
  for(const side of[-1,1])if(d<RANGE*.95&&abs(aimOff(s,o,side))<.3){s.wait=(s.wait||rnd(.15,.6))-dt;if(s.wait<=0&&fire(s,side))s.wait=0}}
+ if(me&&!s.me)for(const w of pools){const q=hypot(w.x-s.x,w.y-s.y);if(q<w.r+70){want=Math.atan2(s.y-w.y,s.x-w.x)+(q>w.r*.6?-.6:0);s.sail=3}}
  if(!me){if(hypot(s.x,s.y)>ARENA*.92)want=Math.atan2(-s.y,-s.x)}else{if(max(abs(s.x),abs(s.y))>HALF-160)want=Math.atan2(-s.y,-s.x);if(!s.me&&s.fac!=='merchant'){const p=portNear(s.x,s.y,360);if(p)want=Math.atan2(s.y-p.y,s.x-p.x)}}
  for(const i of isles){const q=hypot(i.x-s.x,i.y-s.y);if(q<i.r+130){const t=Math.atan2(i.y-s.y,i.x-s.x),f=ad(s.a,t);if(q<i.r+s.r+55)want=t+PI;else if(abs(f)<1.35)want=t+(f<0?-1.6:1.6)}}
  for(const p of ships)if(p!==s){const q=hypot(p.x-s.x,p.y-s.y);if(q<(s.len+p.len)*.75){const t=Math.atan2(p.y-s.y,p.x-s.x),f=ad(s.a,t);if(abs(f)<1.1)want=t+(f<0?-1.6:1.6)}}
@@ -308,18 +401,20 @@ function step(dt){time+=dt;wind+=sin(time*.07)*.02*dt;
   for(const m of hot)if(random()<dt*(s.sink?4*(1-s.sink):wear(s)>.38?5:2.5)&&bits.length<800){const c=cos(s.a),n=sin(s.a),a=m.u*s.len,b=m.w*s.len*s.beam*.7,x=s.x+c*a-n*b,y=s.y+n*a+c*b,k=wear(s);
    bits.push({x,y,vx:cos(wind)*rnd(18,40)+rnd(-8,8),vy:sin(wind)*rnd(18,40)+rnd(-8,8),t:rnd(.9,1.8),m:2.2,r:rnd(2.5,5),c:k>.6?'#2b3236':k>.38?'#59646a':'#a9b6b8',g:8});
    if(k>.38&&random()<.5)bits.push({x,y,vx:cos(wind)*40+rnd(-30,30),vy:sin(wind)*40+rnd(-30,30),t:rnd(.3,.8),m:.8,r:rnd(1,2),c:'#ffb21f',g:0})}
+  if(s.tower){towerStep(s,dt);continue}
   if(s.sink){s.sink+=dt/SINK;if(random()<dt*7*(1-s.sink)&&bits.length<800)bits.push({x:s.x+rnd(-.5,.5)*s.len,y:s.y+rnd(-.5,.5)*s.len,vx:0,vy:0,t:1.4,m:1.4,r:rnd(2,5),c:'#d8fbf6',g:7,low:1});s.v*=.97;continue}
-  let st;if(s.me){st=(keys.r?1:0)-(keys.l?1:0);if(keys.fire){const near=mark(s,(o,q)=>q<s.reach*1.12),sd=near&&ad(Math.atan2(near.y-s.y,near.x-s.x),s.a)<0?-1:1;fire(s,sd)}if(keys.q)fire(s,-1);if(keys.e)fire(s,1)}else st=think(s,dt);
-  const wf=max(s.me&&has('storm')?.98:0,.82+.22*cos(ad(s.a,wind))),top=s.speed*[0,.42,.74,1][s.sail]*wf*(.45+.55*s.rig);
-  s.v+=(top-s.v)*dt*(top>s.v?.75:.5);s.w=(s.w||0)+(st*s.turn*(.35+.65*min(1,s.v/65))*(s.sail===3?.85:1)-(s.w||0))*min(1,dt*4);s.a+=s.w*dt;
-  s.x+=cos(s.a)*s.v*dt;s.y+=sin(s.a)*s.v*dt;for(const e of[-1,1])s.cd[e].forEach((c,i,l)=>l[i]=max(0,c-dt));s.flash=max(0,s.flash-dt);s.rig=min(1,s.rig+dt*.035);
+  let st;if(s.me){st=(keys.r?1:0)-(keys.l?1:0);if(raid&&keys.fire)cover();else if(keys.fire){const near=mark(s,(o,q)=>q<s.reach*1.12),sd=near&&ad(Math.atan2(near.y-s.y,near.x-s.x),s.a)<0?-1:1;fire(s,sd)}if(keys.q)fire(s,-1);if(keys.e)fire(s,1)}else st=think(s,dt);
+  s.set??=s.sail;{const v=(s.me?.75*skill('rig')**2*(has('whistle')?2:1):1.2)*dt;s.set+=clamp(s.sail-s.set,-v,v)}
+  const wf=max(s.me&&has('storm')?.98:0,.82+.22*cos(ad(s.a,wind))),top=s.speed*(s.me&&fed()?1.05:1)*reef([0,.42,.74,1],s.set)*wf*(me?air.speed:1)*(.45+.55*s.rig);
+  s.v+=(top-s.v)*dt*(top>s.v?.75:.5);s.w=(s.w||0)+(st*s.turn*(s.me?skill('helm'):1)*(.35+.65*min(1,s.v/65))*(s.sail===3?.85:1)-(s.w||0))*min(1,dt*4);s.a+=s.w*dt;
+  s.x+=cos(s.a)*s.v*dt;s.y+=sin(s.a)*s.v*dt;for(const e of[-1,1])s.cd[e].forEach((c,i,l)=>l[i]=max(0,c-dt));s.flash=max(0,s.flash-dt);s.rig=min(1,s.rig+dt*.035*(s.me?skill('rig'):1));
   if(!me){const R=hypot(s.x,s.y);if(R>ARENA){s.x*=ARENA/R;s.y*=ARENA/R}}else{if(s.me&&max(abs(s.x),abs(s.y))>HALF-60&&here!=='edge'){here='edge';say('The edge of the charts')}s.x=clamp(s.x,-HALF+40,HALF-40);s.y=clamp(s.y,-HALF+40,HALF-40)}
   for(const i of isles){const dx=s.x-i.x,dy=s.y-i.y,q=hypot(dx,dy)||1,m=i.r+s.r*.7;
    if(q<m+SHOAL&&!s.hulk){hurt(s,s.max*GRIND*dt,rnd(-.4,.4),rnd(-.9,.9),1);if(!off&&random()<dt*7)splinters(s.x-dx/q*s.r*.6,s.y-dy/q*s.r*.6,1,'#c98d55');if(s.me&&time>(s.shoalT||0)){s.shoalT=time+3;say('Too close to land!');boom(200,.4,.14)}}
    if(q<m){s.x=i.x+dx/q*m;s.y=i.y+dy/q*m;if(s.v>45){hurt(s,s.v*.06);boom(200,.3,.2,s);if(s.me)say('Aground!')}s.v*=.4}}
   if(s.burn>0){s.burn-=dt;hurt(s,3.2*dt*me.dmg,rnd(-.4,.4),rnd(-.8,.8),1)}
   s.wake-=dt*s.v;if(s.wake<0&&!off&&bits.length<1300){s.wake=8;for(const e of[-1,1])bits.push({x:s.x-cos(s.a)*s.len*.42-sin(s.a)*e*s.len*.1,y:s.y-sin(s.a)*s.len*.42+cos(s.a)*e*s.len*.1,vx:-sin(s.a)*e*9,vy:cos(s.a)*e*9,t:1.9,m:1.9,r:s.len*.06,c:'#d8fbf6',g:4,low:1})}}
- for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){const a=ships[i],b=ships[j];if(a.sink&&b.sink)continue;const dx=b.x-a.x,dy=b.y-a.y,q=hypot(dx,dy)||1,m=a.r+b.r;if(q>=m)continue;const nx=dx/q,ny=dy/q;
+ for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){const a=ships[i],b=ships[j];if(a.sink&&b.sink||a.tower||b.tower)continue;const dx=b.x-a.x,dy=b.y-a.y,q=hypot(dx,dy)||1,m=a.r+b.r;if(q>=m)continue;const nx=dx/q,ny=dy/q;
   if(a.sink||b.sink){/* running into a sinking wreck */
    const o=a.sink?b:a,w=a.sink?a:b,e=a.sink?1:-1;if(w.sink>.92)continue;o.x+=nx*(m-q)*e;o.y+=ny*(m-q)*e;
    if(time>(o.ram||0)){o.ram=time+2.5;o.v*=.3;splinters(o.x-nx*o.r*e,o.y-ny*o.r*e,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-nx*e,-ny*e))}continue}
@@ -330,32 +425,137 @@ function step(dt){time+=dt;wind+=sin(time*.07)*.02*dt;
  for(const b of balls){b.x+=b.vx*dt;b.y+=b.vy*dt;b.t-=dt;
   if(b.G.lob){if(b.t<=0){b.hit=1;blast(b)}continue}
   for(const s of ships)if(!s.sink&&hits(b.s,s)){const dx=b.x-s.x,dy=b.y-s.y,c=cos(s.a),n=sin(s.a),u=(dx*c+dy*n)/(s.len*.52),w=(-dx*n+dy*c)/(s.len*s.beam*1.2);
-   if(u*u+w*w<1){const rake=abs(cos(ad(Math.atan2(b.vy,b.vx),s.a)))>.86;let d=b.G.dmg*b.s.dmg*rnd(.85,1.15)*(rake?1.6:1);
+   if(u*u+w*w<1){const rake=!s.tower&&abs(cos(ad(Math.atan2(b.vy,b.vx),s.a)))>.86;let d=b.G.dmg*b.s.dmg*rnd(.85,1.15)*(rake?1.6:1);
     if(b.G.chain)s.rig=max(.1,s.rig-7/s.len);s.angry=time+9;if(b.s.me){crime(s);s.byMe=1;if(has('ember'))s.burn=4}hurt(s,d,u*.5,w);splinters(b.x,b.y,rake?9:5,b.G.chain?'#fff':'#c98d55');boom(1100,.15,.1,b);
     if(rake&&b.s.me&&time>(s.rk||0)){s.rk=time+2;say('Raking shot!')}b.t=0;b.hit=1;break}}
-  if(!b.hit)for(const i of isles)if(hypot(b.x-i.x,b.y-i.y)<i.r*.8){b.t=0;b.hit=1;splinters(b.x,b.y,5,'#f3dfa2')}
+  if(!b.hit)for(const i of isles)if(hypot(b.x-i.x,b.y-i.y)<i.r*.8){b.t=0;b.hit=1;splinters(b.x,b.y,5,'#f3dfa2');if(i.home&&siege&&b.s.raider)siege.hp-=b.G.dmg*b.s.dmg}
   if(b.t<=0&&!b.hit)for(let j=0;j<4;j++)bits.push({x:b.x,y:b.y,vx:rnd(-22,22),vy:rnd(-22,22),t:.6,m:.6,r:rnd(2,4),c:'#e9fffb',g:6}),j||bits.push({x:b.x,y:b.y,vx:0,vy:0,t:.8,m:.8,r:3,c:'#e9fffb',g:26,ring:1})}
  balls=balls.filter(b=>b.t>0);
  for(const p of bits){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.r+=p.g*dt;p.t-=dt}bits=bits.filter(p=>p.t>0);
- if(me)for(const c of crates){c.t-=dt;const dx=me.x-c.x,dy=me.y-c.y,q=hypot(dx,dy);if(c.plank)continue;const pull=has('magpie')?320:150;if(live(me)&&q<pull){c.x+=dx/q*110*dt;c.y+=dy/q*110*dt}if(live(me)&&q<me.len*.4+10){c.t=0;if(c.raft){ding();say(clue()?'The castaway marks a treasure on your map':'The castaway thanks you');if(S.clues.length)persist();continue}loot+=Math.round(c.g*(has('flag')?1.25:1));if(c.heal)me.hp=min(me.max,me.hp+me.max*.12);ding()}}
+ if(me)for(const c of crates){c.t-=dt;const dx=me.x-c.x,dy=me.y-c.y,q=hypot(dx,dy);if(c.plank)continue;if(live(me)&&q<me.len*.4+32){c.x+=dx/q*35*dt;c.y+=dy/q*35*dt}/* a gentle tug, only right beside the hull */if(live(me)&&q<me.len*.4+10){c.t=0;if(c.raft){ding();say(clue()?'The castaway marks a treasure on your map':'The castaway thanks you');if(S.clues.length)persist();continue}if(c.good){const n=min(c.n,room());S.hold[c.good]+=n;ding();continue}loot+=Math.round(c.g*(has('flag')?1.25:1));if(c.heal)me.hp=min(me.max,me.hp+me.max*.12);ding()}}
  crates=crates.filter(c=>c.t>0);ships=ships.filter(s=>s.sink<1||s.me);
- if(mode==='play'){populate(dt);
+ if(mode==='play'){weather(dt);whirl(dt);populate(dt);
   if(live(me)){const p=PORTS.find(p=>hypot(p.x-me.x,p.y-me.y)<me.view+60);if(p&&!S.ports.includes(PORTS.indexOf(p))){S.ports.push(PORTS.indexOf(p));here=p.name;say('Discovered '+p.name)}
-   harbour=portNear(me.x,me.y,230)||null;const w=waters(me.x,me.y).name;if(here!=='edge'&&!p&&here!==w){here=w;say(w)}else if(here==='edge'&&max(abs(me.x),abs(me.y))<HALF-400)here=w;
+   harbour=portNear(me.x,me.y,230)||(base&&hypot(base.x-me.x,base.y-me.y)<base.r+230?base:null);const w=waters(me.x,me.y).name;if(here!=='edge'&&!p&&here!==w){here=w;say(w)}else if(here==='edge'&&max(abs(me.x),abs(me.y))<HALF-400)here=w;
    if((saveT-=dt)<=0){saveT=4;reveal(me.x,me.y,me.view);persist()}else if(saveT*4%1<dt*4)reveal(me.x,me.y,me.view)}
-  else{harbour=null;digAt=null}
-  if(live(me)){explore(dt);learn(dt)}
+  else{harbour=null;digAt=null;anchor=null}
+  if(live(me)){isleWork(dt);explore(dt);learn(dt)}
   if(me.sink&&!endT){endT=5;say('Your ship is lost')}if(endT&&(endT-=dt)<=0){endT=0;port('Your ship went down with half the gold aboard. The crew dragged themselves back here and refitted her.')}}
  else if(mode==='title'&&(ships.filter(live).length<2||!ships.some(s=>team(s)&&live(s))))attract()}
 
+let base=null,anchor=null,fullT=0,tickT=0;
+const total=o=>Object.values(o).reduce((a,v)=>a+v,0),room=()=>max(0,ROOM[S.ship]-total(S.hold)),blv=k=>S.base&&!S.base.dmg?.[k]?S.base.b[k]||0:0,cap=()=>CAP[blv('store')];
+const have=k=>Math.floor(1e-6+(k==='gold'?S.gold+loot:S.hold[k]+(S.base?S.base.store[k]:0))),can=c=>Object.entries(c).every(([k,v])=>have(k)>=v);
+function pay(c){if(!can(c))return false;for(let[k,v]of Object.entries(c)){if(k==='gold'){const a=min(v,S.gold);S.gold-=a;loot-=v-a}else{const a=min(v,S.hold[k]);S.hold[k]-=a;if(S.base)S.base.store[k]=max(0,S.base.store[k]-(v-a))}}return true}
+const costText=c=>Object.entries(c).map(([k,v])=>`<span class="${have(k)<v?'lack':''}">${v} ${k}</span>`).join(', ');
+const fed=()=>S.hold.food>.02&&S.hold.water>.02,rateOf=s=>s.rate*(s.me?skill('gun')*(fed()?1.1+.05*blv('galley'):1):1);
+const wild=i=>{const n=S.nat[i];return n?min(WILD,n.n+(S.clock-n.t)/REGROW):WILD};
+const place=()=>S.at===-1&&base?base:PORTS[max(0,S.at)];
+/* the base is one of the world's islands, dressed up */
+function loadBase(){for(const o of WORLD)if(o.home){delete o.home;delete o.name;delete o.houses}base=null;if(!S.base){if(S.at===-1)S.at=0;return}
+ base=Object.assign(WORLD[S.base.i],{home:1,name:S.base.name,da:S.base.da});const h=[[22,2,44,36,0,'#7d8287']],L=k=>S.base.b[k]||0;
+ [[-34,-40,46,30,.1,'#8f7a55'],[-30,-74,40,26,-.15,'#8f7a55'],[8,-78,30,24,.1,'#a08a60']].slice(0,L('store')).forEach(e=>h.push(e));[[82,34,30,24,0,'#6d5a40'],[82,-34,28,24,0,'#6d5a40'],[56,42,20,18,.1,'#5f4e38']].slice(0,L('yard')).forEach(e=>h.push(e));
+ [[36,66,30,22,.25],[-4,58,28,20,-.2],[-42,40,28,22,.4],[-70,8,26,20,1.5],[-68,-22,22,18,1.2],[-14,86,24,18,0]].slice(0,L('houses')*2).forEach(e=>h.push(e));if(L('galley'))h.push([52,-46,22+L('galley')*4,20,-.3,'#96492b']);
+ if(Object.keys(S.base.dmg||{}).length)h.forEach((e,i)=>{if(i&&i%2)e[5]='#2b2420'});base.houses=h;base.sig=JSON.stringify(S.base.dmg||{})+S.base.i+'-'+Object.values(S.base.b).join('');for(const k in sprites)if(k.startsWith('townbase'))delete sprites[k]}
+function found(){if(!anchor?.o.site||S.base||!pay(FOUND))return;const o=anchor.o;S.base={i:o.i,name:"Captain's Rest",da:Math.atan2(me.y-o.y,me.x-o.x),b:{store:0,yard:0,houses:0,battery:0,galley:0},store:{wood:0,stone:0,food:0,water:0},till:0};loadBase();ding();boom(300,.5,.2);say('Your base is founded!');persist()}
+function camp(i){const l=S.camps[i]||0;if(!S.base||l>=3||!pay(CAMP[l]))return false;S.camps[i]=l+1;ding();persist();return true}
+function act(){if(mode!=='play'||!live(me)||!anchor)return;if(anchor.o.den)return land();if(anchor.o.site)found();else{const n=S.camps[anchor.o.i]||0;if(camp(anchor.o.i))say(n?'Camp enlarged':'Camp built. It now supplies your base')}}
+const fixCost=k=>{const c=BUILD[k].cost[max(0,S.base.b[k]-1)];return{wood:Math.ceil((c.wood||0)*.4),stone:Math.ceil((c.stone||0)*.4)}};
+/* a few aimed shots from a fixed point */
+function volley(o,x,y,tx,ty,n,G=GUNS.std){const a0=Math.atan2(ty-y,tx-x),t=(hypot(tx-x,ty-y)+45)/G.spd;for(let i=0;i<n;i++){const a=a0+rnd(-.07,.07);balls.push({x,y,vx:cos(a)*G.spd,vy:sin(a)*G.spd,t,m:t,s:o,G})}for(let j=0;j<5;j++)bits.push({x,y,vx:cos(a0)*rnd(15,80),vy:sin(a0)*rnd(15,80),t:rnd(.5,1.1),m:1.1,r:rnd(4,8),c:'#fff',g:9});bits.push({x,y,vx:0,vy:0,t:.09,m:.09,r:9,c:'#ffd23f',g:0});boom(560,.45,.13,{x,y})}
+/* ---------- strongholds: towers first, then a landing ---------- */
+const denInfo=o=>S.dens[o.i]||{n:0,beat:-1e9},denDown=o=>denInfo(o).beat>S.clock-REBUILD,denLevel=o=>min(8,o.den+min(3,denInfo(o).n));
+function denLook(o){const dead=denDown(o),c=dead?['#2b2420','#352c26','#241f1c']:['#4a3b31','#3f3a3c','#5b3028'];if(o.look===dead)return;o.look=dead;delete sprites['townden'+o.i];o.houses=[[0,0,50,40,0],[-46,-30,34,26,.3],[-40,34,32,24,-.4],[42,-46,32,24,-.2],[44,44,34,26,.3],[2,-66,28,22,.1],[0,64,28,22,0]].map((h,i)=>[...h,c[i%3]])}
+function towers(o){const L=denLevel(o),n=2+Math.ceil(L*.75);for(let i=0;i<n;i++){const a=o.da+PI+(i-(n-1)/2)*(TAU*.8/n)+PI*(n%2?0:.1),t=mkShip({len:42,beam:.5,masts:1,ship:0,speed:0,turn:0,load:['std'],hp:34+L*16,dmg:.75+L*.1,rate:1,fac:'corsair',tower:1,den:o,lair:o,gold:0,cloth:'#000',hull:'#000'});t.x=o.x+cos(a)*o.r*.9;t.y=o.y+sin(a)*o.r*.9;t.a=a;t.tc=rnd(1,3);ships.push(t)}
+ const g=['sloop','brig','brig','frigate','frigate','galleon','galleon','galleon'][L-1],a=o.da+rnd(-.4,.4);add([g],o.x+cos(a)*(o.r+330),o.y+sin(a)*(o.r+330),o)}
+function towerStep(s,dt){if(s.sink){s.sink+=dt/SINK;return}s.flash=max(0,s.flash-dt);const o=nearest(s,(o,q)=>q<500&&o.fac!=='merchant');if(o){const[x,y]=lead(s,o,430);s.aim=Math.atan2(y,x);if((s.tc-=dt)<=0){s.tc=3.1;volley(s,s.x+cos(s.aim)*20,s.y+sin(s.aim)*20,s.x+x,s.y+y,1)}}}
+function denTick(dt){for(const o of DENS){denLook(o);const q=hypot(o.x-me.x,o.y-me.y);if(q>2700)o.open=o.live=0;if(denDown(o)){o.open=o.live=0;continue}if(q>1500&&!o.live)continue;
+  if(!o.live){o.live=1;towers(o)}else if(!o.open&&!ships.some(s=>s.den===o&&s.tower&&live(s))){o.open=1;say('The towers are silent. Send in the crew!')}
+  if(q<me.view&&!S.hint.includes('d'+o.i)){S.hint.push('d'+o.i);say('Enemy stronghold: '+o.name)}
+  if(q<o.r+190&&!raid)anchor={o}}}
+let raid=null,siege=null,questT=0;
+function land(){const o=anchor?.o;if(!o?.den||!o.open||raid||!S.crew.length||me.v>=45)return;const a=Math.atan2(me.y-o.y,me.x-o.x),L=denLevel(o),U=(x,y,hp,k)=>({x,y,hp,k,cd:rnd(0,.8),a:0,p:random()*9});
+ raid={o,t:LANDING,cov:0,sent:S.crew.length,mine:S.crew.map((c,i)=>({...U(o.x+cos(a+(i%7-3)*.07)*(o.r*.95+Math.floor(i/7)*9),o.y+sin(a+(i%7-3)*.07)*(o.r*.95+Math.floor(i/7)*9),4+c.fight,1),c,w:.42+.07*c.fight})),foes:Array.from({length:DEFENDERS[L]},()=>{const b=rnd(0,TAU),q=rnd(20,o.r*.5);return U(o.x+cos(b)*q,o.y+sin(b)*q,GRIT[L],0)})};me.sail=0;say('Charge!')}
+/* cannon support for the landing: strikes the thickest knot of defenders */
+function cover(){if(!raid||raid.cov>0||!raid.foes.length)return;raid.cov=6;let b,m=-1;for(const f of raid.foes){let n=0;for(const e of raid.foes)if(hypot(e.x-f.x,e.y-f.y)<34)n++;for(const e of raid.mine)if(hypot(e.x-f.x,e.y-f.y)<34)n-=1.5;if(n>m){m=n;b=f}}b??=raid.foes[0];
+ volley({fac:'show',dmg:0},me.x,me.y,b.x,b.y,0);const x=b.x,y=b.y;raid.shell={x,y,t:.55}}
+/* survivors come back, with a share of the fallen only wounded */
+function muster(R,share){const up=R.mine.map(u=>u.c),down=S.crew.filter(c=>!up.includes(c)).sort(()=>random()-.5);S.crew=[...up,...down.slice(0,Math.floor(down.length*share))];while(S.crew.length<NEED[S.ship]&&down.length>Math.floor(down.length*share)&&S.crew.length<R.sent){const c=down.find(c=>!S.crew.includes(c));if(!c)break;S.crew.push(c)}}
+function raidStep(dt){const R=raid,o=R.o;R.t-=dt;R.cov=max(0,R.cov-dt);if(R.shell&&(R.shell.t-=dt)<=0){const{x,y}=R.shell;R.shell=null;boom(420,.6,.3);for(let j=0;j<16;j++)bits.push({x:x+rnd(-12,12),y:y+rnd(-12,12),vx:rnd(-70,70),vy:rnd(-70,70),t:rnd(.5,1.2),m:1.2,r:rnd(5,11),c:j%3?'#a89a80':'#ffb21f',g:j%3?12:0});for(const l of[R.foes,R.mine])for(const u of l)if(hypot(u.x-x,u.y-y)<28)u.hp-=l===R.foes?2:1}
+ for(const[A,B]of[[R.mine,R.foes],[R.foes,R.mine]])for(const u of A){let b,d=1e9;for(const e of B){const q=hypot(e.x-u.x,e.y-u.y);if(q<d){d=q;b=e}}if(!b)continue;u.a=Math.atan2(b.y-u.y,b.x-u.x);u.p+=dt*9;if(d>9){const v=u.k?25:19;u.x+=cos(u.a)*v*dt;u.y+=sin(u.a)*v*dt}else if((u.cd-=dt)<=0){u.cd=rnd(.9,1.5);u.hit=.15;if(random()<(u.k?u.w:.5))b.hp--;if(random()<.3)boom(2600,.05,.05)}u.hit=max(0,(u.hit||0)-dt);for(const e of A)if(e!==u){const x=u.x-e.x,y=u.y-e.y,q=hypot(x,y);if(q<6.5&&q>.01){u.x+=x/q*18*dt;u.y+=y/q*18*dt}}}
+ R.mine=R.mine.filter(u=>u.hp>0);R.foes=R.foes.filter(u=>u.hp>0);const away=hypot(o.x-me.x,o.y-me.y)>o.r+330;
+ if(!R.foes.length){const L=denLevel(o),g=Math.round(PLUNDER[L]*(has('flag')?1.25:1));loot+=g;for(const k in S.hold){const n=min(4+L*3,room());S.hold[k]+=n}muster(R,.5);S.dens[o.i]={n:denInfo(o).n+1,beat:S.clock};stat('raid');stat('raid'+o.i);raid=null;denLook(o);ding();say(`${o.name} is yours to plunder: ${g} gold!`);persist()}
+ else if(!R.mine.length||R.t<=0||away||me.sink){const back=R.mine.length;muster(R,.34);raid=null;say(back?'Your crew falls back to the ship':'The landing party is lost');persist()}}
+/* ---------- raiders against your base ---------- */
+const PARTIES=[['sloop','sloop'],['brig','sloop'],['brig','brig','sloop'],['frigate','brig','brig'],['galleon','frigate','brig']],baseSize=()=>Object.values(S.base.b).reduce((a,v)=>a+v,0),party=()=>PARTIES[min(4,Math.floor(baseSize()/3.2))];
+function siegeTick(dt){if(!S.base)return;if(!S.raidAt){if(baseSize()>=2)S.raidAt=S.clock+rnd(420,600);return}
+ const left=S.raidAt-S.clock,near=hypot(base.x-me.x,base.y-me.y)<2300;if(left<180&&!S.warned){S.warned=1;say('Raiders are heading for '+base.name+'!');boom(180,1.4,.5)}
+ if(left>0)return;if(!siege)siege={hp:360+baseSize()*60,max:360+baseSize()*60,t:0,away:true};siege.t+=dt;
+ if(siege.away){if(near&&siege.t<90){siege.away=false;const a=Math.atan2(me.y-base.y,me.x-base.x)+PI+rnd(-1,1),k=party();for(let i=0;i<k.length;i++){let x,y;for(let j=0;j<20;j++){const b=a+j*.3;x=clamp(base.x+cos(b)*(base.r+820)+i*120,-HALF+150,HALF-150);y=clamp(base.y+sin(b)*(base.r+820)+i*60,-HALF+150,HALF-150);if(!WORLD.some(o=>hypot(o.x-x,o.y-y)<o.r+120))break}add([k[i]],x,y);Object.assign(ships[ships.length-1],{raider:1,lair:base,rc:rnd(1,4)})}say(base.name+' is under attack!')}
+  else if(siege.t>=90)endSiege(blv('battery')*1.6+random()*1.2>party().length,1);return}
+ if(!near&&hypot(base.x-me.x,base.y-me.y)>2600){siege.away=true;siege.t=40;ships=ships.filter(s=>!s.raider);return}
+ if(siege.hp<=0)endSiege(false);else if(!ships.some(s=>s.raider&&live(s)))endSiege(true)}
+function endSiege(won,far){siege=null;S.raidAt=S.clock+rnd(600,900);S.warned=0;for(const s of ships)if(s.raider){s.raider=0;s.lair=null}
+ if(won){stat('siege');const g=60+baseSize()*20;S.base.till+=g;say(far?'Your shore battery drove the raiders off!':`Raiders beaten! Your settlers raised ${g} gold`)}
+ else{for(const k in S.base.store)S.base.store[k]*=.6;S.base.till=0;const l=Object.keys(BUILD).filter(k=>S.base.b[k]&&!S.base.dmg?.[k]).sort(()=>random()-.5).slice(0,2);S.base.dmg=S.base.dmg||{};l.forEach(k=>S.base.dmg[k]=1);say('Raiders plundered '+base.name)}loadBase();persist()}
+/* ---------- quests: the story chain, side goals, and jobs from port ---------- */
+const st=k=>S.q.stat[k]||0,stat=(k,n=1)=>{S.q.stat[k]=st(k)+n;for(const j of S.q.jobs)if(j.k===k)j.n=min(j.goal,j.n+n)};
+const lvl=k=>S.base?S.base.b[k]:0,QUESTS=[
+ {id:'gather',h:'Timber and stone',t:'Stop beside a timber island and a quarry island to gather 24 wood and 12 stone.',at:()=>min(24,st('g_wood'))+min(12,st('g_stone')),of:36,pay:{gold:60}},
+ {id:'found',after:'gather',h:'A place of our own',t:'Anchor beside a bigger, empty island and press B to found your base.',at:()=>+!!S.base,of:1,pay:{wood:40,stone:25}},
+ {id:'crew',h:'All hands',t:'Fill every berth on your ship. Hire sailors in the Crew tab at any port.',at:()=>min(CREW[S.ship],S.crew.length),of:()=>CREW[S.ship],pay:{gold:80}},
+ {id:'store',after:'found',h:'A roof over the goods',t:'Dock at your base and build a Storehouse.',at:()=>min(1,lvl('store')),of:1,pay:{gold:100}},
+ {id:'camps',after:'found',h:'Supply lines',t:'Build camps on two resource islands. They send goods to your base.',at:()=>min(2,Object.keys(S.camps).length),of:2,pay:{wood:60,stone:40}},
+ {id:'houses',after:'store',h:'Put down roots',t:'Build Houses at your base so settlers can earn you gold.',at:()=>min(1,lvl('houses')),of:1,pay:{gold:150}},
+ {id:'battery',after:'store',h:'Guns on the shore',t:'Build a Shore battery before the raiders come.',at:()=>min(1,lvl('battery')),of:1,pay:{gold:200}},
+ {id:'siege',after:'battery',h:'Hold the line',t:'Beat off a raid on your base.',at:()=>min(1,st('siege')),of:1,pay:{gold:300,food:30}},
+ {id:'towers',after:'crew',h:'Silence the guns',t:'Destroy three cannon towers at enemy strongholds. Look for red flags on your map.',at:()=>min(3,st('tower')),of:3,pay:{gold:150}},
+ {id:'raid',after:'towers',h:'Send in the crew',t:'Destroy every tower at a stronghold, then land your crew and win.',at:()=>min(1,st('raid')),of:1,pay:{gold:250,sailor:4}},
+ {id:'widow',after:'raid',h:'The Crimson Widow',t:'Hunt down the Crimson Widow. Her lair is a red X on your map.',at:()=>+S.slain.includes('widow'),of:1,pay:{gold:500}},
+ {id:'dens',after:'raid',h:'Break the corsairs',t:'Plunder all five enemy strongholds.',at:()=>DENS.filter(o=>denInfo(o).n).length,of:5,pay:{gold:1500,sailor:5}},
+ {id:'king',after:'widow',h:'The Drowned King',t:'Sail to the far corner of the map and sink the Drowned King.',at:()=>+S.slain.includes('king'),of:1,pay:{gold:2000}},
+ {id:'ports',side:1,h:'Every harbour light',t:'Discover all eight ports.',at:()=>S.ports.length,of:8,pay:{gold:400}},
+ {id:'dig',side:1,h:'Treasure hunter',t:'Dig up five buried treasures.',at:()=>min(5,S.dug.length),of:5,pay:{gold:300}},
+ {id:'city',side:1,after:'houses',h:'Harbour town',t:'Raise every building at your base to its highest level.',at:()=>S.base?Object.values(S.base.b).reduce((a,v)=>a+v,0):0,of:15,pay:{gold:1500}}];
+const goal=q=>typeof q.of==='function'?q.of():q.of,isOpen=q=>!S.q.done.includes(q.id)&&(!q.after||S.q.done.includes(q.after)),payText=p=>Object.entries(p).map(([k,v])=>k==='sailor'?'a veteran sailor':`${v} ${k}`).join(', ');
+function reward(p){for(const[k,v]of Object.entries(p)){if(k==='gold')S.gold+=v;else if(k==='sailor'){if(S.crew.length<CREW[S.ship])S.crew.push(sailor(v));else S.gold+=150}else if(S.base)S.base.store[k]=min(max(cap(),S.base.store[k]),S.base.store[k]+v);else S.hold[k]+=min(v,room())}}
+let news=[];
+function questTick(){let hit=0;for(const q of QUESTS)if(isOpen(q)&&q.at()>=goal(q)){S.q.done.push(q.id);reward(q.pay);news.push(`Quest done: ${q.h}. Reward: ${payText(q.pay)}`);hit=1}
+ S.q.jobs=S.q.jobs.filter(j=>{if(j.k==='bring'){if(mode!=='port'||S.at!==j.to||S.hold[j.g]<j.goal)return true;S.hold[j.g]-=j.goal}else if(j.n<j.goal)return true;S.gold+=j.pay;news.push(`Job done: ${j.h}. You are paid ${j.pay} gold`);hit=1;return false});
+ if(hit){ding();store()}if(news.length&&mode==='play'&&time>(questTick.t||0)){questTick.t=time+2.4;say(news.shift())}}
+/* three fresh offers each time you dock at a port */
+function newJobs(){const p=place();S.offers=[];if(p.home)return;const D=danger(p.x,p.y),others=S.ports.filter(i=>i!==S.at),dens=DENS.filter(o=>!denDown(o)&&(S.hint.includes('d'+o.i)||o.den<=1+D*5));
+ const kinds=['hunt',others.length?'bring':'hunt',dens.length?(random()<.5?'towers':'raid'):'hunt'];
+ for(const k of kinds){if(k==='hunt'){const n=2+(random()*3|0);S.offers.push({k:'corsair',n:0,goal:n,h:`Sink ${n} corsair ships`,t:'Anywhere on the map.',pay:Math.round(n*(45+D*150)/5)*5})}
+  else if(k==='bring'){const to=pick(others),g=pick(Object.keys(GOODS)),n=min(ROOM[S.ship],15+(random()*4|0)*5),q=PORTS[to];S.offers.push({k:'bring',g,to,n:0,goal:n,h:`Bring ${n} ${g==='water'?'fresh water':g} to ${q.name}`,t:'Gather it, take it from your base, or buy it.',pay:Math.round((n*GOODS[g].price*2.6+hypot(q.x-p.x,q.y-p.y)/28)/5)*5})}
+  else{const o=pick(dens),L=denLevel(o);k==='towers'?S.offers.push({k:'tower'+o.i,n:0,goal:3,h:`Destroy 3 towers at ${o.name}`,t:`A level ${L} stronghold.`,pay:110*L+40}):S.offers.push({k:'raid'+o.i,n:0,goal:1,h:`Plunder ${o.name}`,t:`A level ${L} stronghold. You keep the loot as well.`,pay:180*L+70})}}}
+function questList(){const row=(q,won)=>`<div class="item${won?' won':''}"><div><h3>${q.h}</h3><p>${q.t}</p><p>Reward: ${payText(q.pay)}</p></div><div class="buy" style="text-align:right">${won?'Done':`${Math.floor(q.at())} / ${goal(q)}`}</div></div>`,open=QUESTS.filter(isOpen);
+ return`<h4>Your quests</h4>${open.filter(q=>!q.side).map(q=>row(q)).join('')||'<p>You have finished the whole story. The sea is yours.</p>'}${S.q.jobs.length?`<h4>Jobs</h4>`+S.q.jobs.map((j,i)=>`<div class="item"><div><h3>${j.h}</h3><p>${j.t} Pays ${j.pay} gold.</p></div><div class="buy" style="text-align:right">${j.k==='bring'?`${Math.floor(min(j.goal,S.hold[j.g]))} / ${j.goal} aboard`:`${j.n} / ${j.goal}`}<button data-drop="${i}">Give up</button></div></div>`).join(''):''}<h4>Side goals</h4>${open.filter(q=>q.side).map(q=>row(q)).join('')}${S.q.done.length?`<h4>Finished: ${S.q.done.length} of ${QUESTS.length}</h4>`:''}`}
+function openLog(){if(mode!=='play')return;calm();mode='map';$('quests').innerHTML=questList();$('log').hidden=false;$('hud').hidden=true;$('log').scrollTop=0;$('shutlog').focus()}
+/* the shore battery */
+const fort={fac:'me',dmg:1,len:20,a:0,v:0,x:0,y:0,cd:0};
+function battery(dt){const l=blv('battery');if(!base||!l||hypot(base.x-me.x,base.y-me.y)>2200)return;fort.x=base.x;fort.y=base.y;const o=nearest(fort,(o,q)=>o.fac==='corsair'&&q<base.r+470);fort.aim=o;if((fort.cd-=dt)>0||!o)return;fort.cd=2.8/l;
+ const[x,y]=lead(fort,o,430),a=Math.atan2(y,x);volley(fort,base.x+cos(a)*base.r*.9,base.y+sin(a)*base.r*.9,base.x+x,base.y+y,2)}
+/* goods made each second, whether or not you are there to see it */
+function economy(dt){if(fed()){S.hold.food=max(0,S.hold.food-dt/25);S.hold.water=max(0,S.hold.water-dt/25)}if(!S.base)return;const st=S.base.store,C=cap();
+ for(const i in S.camps){const k=WORLD[i].res;if(k&&st[k]<C)st[k]=min(C,st[k]+YIELD[S.camps[i]]*dt/60)}
+ const h=blv('houses');if(h&&S.base.till<TILL[h]&&st.food>.2&&st.water>.2){st.food-=EAT[h]*dt/60;st.water-=EAT[h]*dt/60;S.base.till=min(TILL[h],S.base.till+RENT[h]*dt/60)}}
+function isleWork(dt){S.clock+=dt;if((tickT-=dt)<=0){tickT=1;economy(1)}battery(dt);anchor=null;if(S.tut!==null)return;if((questT-=dt)<=0){questT=.5;questTick()}denTick(dt);siegeTick(dt);if(raid){raidStep(dt);return}
+ for(const o of WORLD){const q=hypot(o.x-me.x,o.y-me.y);if(q>me.view)continue;
+  if(o.res&&!S.hint.includes(o.res)){S.hint.push(o.res);say(GOODS[o.res].isle+' sighted')}
+  if(q>o.r+150||!(o.res||o.site&&!S.base))continue;anchor={o};if(!o.res||me.v>=35)continue;
+  const n=wild(o.i),t=min(GATHER*dt,n,room());if(t>0){S.hold[o.res]+=t;stat('g_'+o.res,t);S.nat[o.i]={n:n-t,t:S.clock};anchor.busy=1;if(random()<dt*2.5)boom(1500,.07,.05)}}}
+function workText(){const o=anchor.o;if(raid)return`Your crew: ${raid.mine.length}. Defenders: ${raid.foes.length}. ${Math.ceil(raid.t)} seconds left. ${raid.cov>0?`Reloading, ${Math.ceil(raid.cov)}`:'Press Space for covering fire'}`;if(o.den)return denDown(o)?`${o.name} lies in ruins, for now.`:!o.open?`${o.name}, level ${denLevel(o)}. Destroy its cannon towers first.`:!S.crew.length?'You have no crew left. Hire some in port.':me.v>=45?'Furl your sails to land your crew.':`About ${DEFENDERS[denLevel(o)]} defenders. You have ${S.crew.length} crew.`;if(o.site)return can(FOUND)?'A fine island for a base.':'A fine island for a base. Gather wood and stone first.';const G=GOODS[o.res],n=Math.floor(wild(o.i));
+ return `${G.isle}. `+(room()<.05?'Your hold is full.':me.v>=35?`Furl your sails to gather ${G.name.toLowerCase()}.`:n<1?'Picked clean for now. It grows back with time.':`Gathering ${G.name.toLowerCase()}: ${n} left.`)}
 function explore(dt){if(S.wanted&&(calmT-=dt)<=0){calmT=60;S.wanted--;if(!S.wanted)say('The Crown has lost interest in you')}
  if(has('ribs')&&me.hp<me.max*.6&&time>(me.hitT||0)+8)me.hp=min(me.max*.6,me.hp+me.max*.006*dt);
  digAt=null;for(const o of WORLD)if(o.tr){const q=hypot(o.x-me.x,o.y-me.y);if(q>me.view)continue;const i=WORLD.indexOf(o);if(S.dug.includes(i))continue;
   if(!S.clues.includes(i)){S.clues.push(i);say('X marks the spot!')}
   if(q<o.r+150){digAt=o;if(me.v<35){if((dig+=dt/3)>=1){dig=0;digAt=null;S.dug.push(i);const g=Math.round((100+danger(o.x,o.y)*350)*(has('flag')?1.25:1));loot+=g;ding();say(`Buried treasure: ${g} gold!`);persist()}}else dig=0;return}}dig=0}
-function dock(){if(mode!=='play'||!harbour||!live(me))return;const i=PORTS.indexOf(harbour),got=loot;S.at=i;S.gold+=loot;loot=0;S.hp=me.hp/me.max;let t=got?`You brought ${got} gold ashore.`:'You tie up at the pier.';
- if(S.hp<.4){S.hp=.4;t+=' The dockhands patched the worst holes for free.'}
- const n=PORTS.map((p,k)=>[hypot(p.x-harbour.x,p.y-harbour.y),k]).filter(([,k])=>!S.ports.includes(k)&&!S.heard.includes(k)).sort((a,b)=>a[0]-b[0])[0];
+function dock(){if(mode!=='play'||!harbour||!live(me))return;const i=PORTS.indexOf(harbour),home=harbour.home,got=loot;S.at=i;S.gold+=loot;loot=0;S.hp=me.hp/me.max;let t=got?`You brought ${got} gold ashore.`:'You tie up at the pier.';
+ if(S.hp<.4){S.hp=.4;t+=home?' Your people patched the worst holes.':' The dockhands patched the worst holes for free.'}
+ if(home){const C=cap();for(const k in S.hold){const n=min(S.hold[k],C-S.base.store[k]);if(n>0){S.hold[k]-=n;S.base.store[k]+=n}}const r=Math.floor(S.base.till);if(r){S.base.till-=r;S.gold+=r;t+=` Your settlers hand over ${r} gold.`}t+=total(S.hold)>=1?' The stores are too full for the rest of your cargo.':' Your cargo is in the stores.'}
+ const n=!home&&PORTS.map((p,k)=>[hypot(p.x-harbour.x,p.y-harbour.y),k]).filter(([,k])=>!S.ports.includes(k)&&!S.heard.includes(k)).sort((a,b)=>a[0]-b[0])[0];
  if(n){S.heard.push(n[1]);t+=` A sailor tells you of ${PORTS[n[1]].name}, now marked on your map.`}
  if(S.tut===6)teach(7);mode='port';S.sea=null;persist();port(t)}
 
@@ -383,34 +583,59 @@ function learn(dt){const l=lesson();if(l&&l.ok(dt)){ding();teach(S.tut+1);persis
 
 /* ---------- port ---------- */
 const repairCost=()=>S.hp>.999?0:Math.ceil((1-S.hp)*player().max*.35);
-let tab='ships',look=null;const TABS={ships:'Ships',guns:'Cannons',ups:'Upgrades',local:'Local goods'};
+let tab='ships',look=null;const TABS={ships:'Ships',crew:'Crew',guns:'Cannons',ups:'Upgrades',trade:'Trade',local:'Special',jobs:'Jobs'},HOME={build:'Buildings',goods:'Stores',camps:'Camps',crew:'Crew'};
+const priceOf=(k,i)=>max(1,Math.round(GOODS[k].price*(.6+(abs(sin((i+1)*12.9+k.length*78.2)*43758)%1)*1.1)));
 /* your real ship lies at the pier behind the shop; "look" shows another hull there before you buy it */
-function berth(){const p=PORTS[S.at],old=me,n=look??S.ship;clear();isles=WORLD;me=player(n);me.docked=true;me.sail=1;me.hp=max(1,me.max*(n===S.ship||S.own.includes(n)?S.hp:1));const d=p.r+88+me.len*me.beam*1.25;me.x=p.x+cos(p.da)*d;me.y=p.y+sin(p.da)*d;me.a=p.da+PI/2;
+/* who is looking for a ship: better hands turn up in more dangerous waters */
+function newHands(){newJobs();const p=place(),q=p.home?2.3+blv('houses')*.4:2.2+danger(p.x,p.y)*1.6;S.hands=Array.from({length:6},(_,i)=>sailor(q+(i%3-1)*.6))}
+const asks=c=>S.crew.length<NEED[S.ship]&&S.gold<40?0:wage(c,place().home?.6:1); /* nobody is left stranded for want of a crew */
+function berth(){const p=place(),old=me,n=look??S.ship;clear();isles=WORLD;me=player(n);me.docked=true;me.sail=1;me.hp=max(1,me.max*(n===S.ship||S.own.includes(n)?S.hp:1));const d=p.r+88+me.len*me.beam*1.25;me.x=p.x+cos(p.da)*d;me.y=p.y+sin(p.da)*d;me.a=p.da+PI/2;
  const w=wear(me);if(w>.02){me.marks=old?.me&&old.ship===n?old.marks:[];if(!scars(me).length)me.marks=Array.from({length:4+w*16|0},()=>({u:rnd(-.4,.38),w:rnd(-.9,.9),r:rnd(.75,1.25),h:random()*w,p:random()*9}))}me.ship=n;ships=[me];wind=p.da+2.2}
 const portView=()=>{const wide=W>820,pw=wide?min(600,W*.54):0,ph=wide?0:H*.64,vw=W-pw,vh=H-ph,z=clamp(min(vw,vh)*(wide?.66:.8)/(me.len*1.25),1,4.2);return{z,x:me.x+pw/2/z,y:me.y+ph/2/z}};
-function port(news){if(mode!=='port'){tab='ships';look=null;slot=0}mode='port';calm();for(const i of['hud','title','paused','map'])$(i).hidden=true;$('port').hidden=false;berth();if(news)$('news').textContent=news;$('tip').hidden=!lesson()?.port;if(lesson()?.port)$('tip').innerHTML=lesson().t();
- $('pname').textContent=PORTS[S.at].name;$('pg').textContent=S.gold+' gold';
- const full=player().max,fix=repairCost();$('rep').innerHTML=`<b>Hull ${Math.round(full*S.hp)} / ${full}</b><div><i style="width:${S.hp*100}%"></i></div><button data-repair="1" ${!fix||!S.gold?'disabled':''}>${!fix?'Fully repaired':S.gold<fix?`Repair ${S.gold} gold's worth`:`Repair for ${fix}`}</button>${S.wanted?`<button data-fine="1" ${S.gold<fine()?'disabled':''}>Bribe the Crown for ${fine()}</button>`:''}`;
- $('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
+let ashore=false;
+function port(text){if(!ashore){ashore=true;newHands();tab='ships';look=null;slot=0}mode='port';calm();for(const i of['hud','title','paused','map'])$(i).hidden=true;$('port').hidden=false;questTick();berth();if(text)$('news').textContent=text;if(news.length){$('news').textContent=[$('news').textContent,...news].join(' ')+'.';news=[]}$('tip').hidden=!lesson()?.port;if(lesson()?.port)$('tip').innerHTML=lesson().t();
+ const at=place(),home=at.home,short=NEED[S.ship]-S.crew.length;$('sailout').disabled=short>0;$('sailout').textContent=short>0?`Hire ${short} more crew`:'Set sail';const tabs=home?HOME:TABS;if(!tabs[tab])tab=Object.keys(tabs)[0];$('pname').textContent=at.name;$('pg').textContent=S.gold+' gold';
+ const full=player().max,fix=repairCost();const mend=MEND[blv('yard')],wood=mend?Math.ceil((1-S.hp)*full/mend):0;$('rep').innerHTML=home?`<b>Hull ${Math.round(full*S.hp)} / ${full}</b><div><i style="width:${S.hp*100}%"></i></div>${mend?`<button data-mend="1" ${S.hp>.999||have('wood')<1?'disabled':''}>${S.hp>.999?'Fully repaired':`Repair for ${min(wood,max(1,have('wood')))} wood`}</button>`:'<span style="font-size:15px">Build a boatyard to repair here</span>'}`:`<b>Hull ${Math.round(full*S.hp)} / ${full}</b><div><i style="width:${S.hp*100}%"></i></div><button data-repair="1" ${!fix||!S.gold?'disabled':''}>${!fix?'Fully repaired':S.gold<fix?`Repair ${S.gold} gold's worth`:`Repair for ${fix}`}</button>${S.wanted?`<button data-fine="1" ${S.gold<fine()?'disabled':''}>Bribe the Crown for ${fine()}</button>`:''}`;
+ $('tabs').innerHTML=Object.entries(tabs).map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
  const bar=(n,v,m,t)=>`<span>${n}</span><div><i style="width:${min(1,v/m)*100}%"></i></div><span>${t}</span>`,price=(c,verb='Buy for')=>S.gold<c?`Need ${c-S.gold} more`:`${verb} ${c}`,off=c=>S.gold<c?'disabled':'';
  const item=(h,p,x,b,on)=>`<div class="item${on?' on':''}"><div><h3>${h}</h3><p>${p}</p>${x}</div><div class="buy">${b}</div></div>`;
+ const dot=k=>`<span class="dot" style="background:${GOODS[k].c}"></span>`,note=t=>`<p style="margin:0 0 6px;font-size:15px;color:#bfd3d6">${t}</p>`,pips=(l,m)=>`<div class="pip">${Array.from({length:m},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div>`;
  const L=S.load[S.ship],stock={
+ build:()=>`<label style="display:block;font-size:15px;color:#bfd3d6">Name of your base<br><input id="bname" maxlength="22" autocomplete="off"></label>`+Object.entries(BUILD).map(([k,B])=>{const l=S.base.b[k],c=B.cost[l],hurt=S.base.dmg?.[k];if(hurt){const f=fixCost(k);return item(B.name,'Damaged by raiders. It does nothing until you repair it.',pips(l,3)+`<p>Costs ${costText(f)}</p>`,`<button data-fix="${k}" ${can(f)?'':'disabled'}>Repair</button>`)}return item(B.name,`${B.now(l)}.${c&&l?` Next: ${B.now(l+1).replace(/^./,m=>m.toLowerCase())}.`:''}`,pips(l,3)+(c?`<p>Costs ${costText(c)}</p>`:''),`<button data-build="${k}" ${!c||!can(c)?'disabled':''}>${!c?'Finished':l?'Enlarge':'Build'}</button>`)}).join(''),
+ goods:()=>note(`Your hold has room for ${ROOM[S.ship]}. Food and water aboard keep the crew well fed: faster reloading and 5% more speed. Setting sail loads 12 of each if the stores have them.`)+Object.entries(GOODS).map(([k,G])=>{const a=Math.floor(S.base.store[k]),h=Math.floor(S.hold[k]);return item(dot(k)+G.name,`${a} of ${cap()} in store, ${h} aboard`,`<div class="st" style="grid-template-columns:1fr"><div><i style="width:${a/cap()*100}%;background:${G.c}"></i></div></div>`,`<button data-take="${k}" ${a<1||room()<1?'disabled':''}>Load ${min(20,max(1,a),max(1,Math.floor(room())))}</button><button class="alt" data-stow="${k}" ${h<1||a>=cap()?'disabled':''}>Unload</button>`)}).join(''),
+ camps:()=>{const l=WORLD.filter(o=>S.camps[o.i]);return note(l.length?'Camps send goods to your stores as long as you are at sea.':'You have no camps yet. Stop beside a timber, quarry, farm or spring island and press B to build one there.')+l.map(o=>{const n=S.camps[o.i],c=CAMP[n],G=GOODS[o.res];return item(dot(o.res)+G.camp.replace(/^./,m=>m.toUpperCase()),`Sends ${YIELD[n]} ${G.name.toLowerCase()} a minute.${c?` Next: ${YIELD[n+1]}.`:''}`,pips(n,3)+(c?`<p>Costs ${costText(c)}</p>`:''),`<button data-camp="${o.i}" ${!c||!can(c)?'disabled':''}>${c?'Enlarge':'Finished'}</button>`)}).join('')},
+ jobs:()=>note(`Take up to three jobs at a time. Track them in your quest log (J). You have ${S.q.jobs.length}.`)+(S.offers.map((j,i)=>item(j.h,j.t,'',`<button data-job="${i}" ${S.q.jobs.length>2?'disabled':''}>Take it: ${j.pay}</button>`)).join('')||note('No more work here today.'))+(S.q.jobs.length?'<h3 style="margin:20px 0 0;font:24px/1 \'Pirata One\',serif">Taken</h3>'+S.q.jobs.map((j,i)=>item(j.h,`${j.t} Pays ${j.pay} gold.`,'',`<button class="alt" data-dropjob="${i}">Give up</button>`)).join(''):''),
+ crew:()=>{const full=S.crew.length>=CREW[S.ship],row=(c,b)=>`<div class="hand"><b>${c.n}</b>${Object.keys(SKILLS).map(k=>`<span title="${SKILLS[k][0]} ${c[k]} of 5">${c[k]}</span>`).join('')}${b}</div>`,head=t=>`<div class="hand top"><b>${t}</b>${Object.values(SKILLS).map(v=>`<span>${v[0]}</span>`).join('')}<i></i></div>`;
+  return note(`Your ${SHIPS[S.ship].name} has ${S.crew.length} of ${CREW[S.ship]} berths filled and needs at least ${NEED[S.ship]} to sail. Skills run from 1 to 5, and every empty berth slows the ship.`)+`<div class="st" style="max-width:none;margin:0 0 14px">${Object.entries(SKILLS).map(([k,v])=>bar(v[0],skill(k)-.6,.65,`${Math.round(skill(k)*100)}% ${v[1]}`)).join('')}</div>`+head('Looking for work')+(S.hands.map((c,i)=>row(c,`<button data-hire="${i}" ${full||S.gold<asks(c)?'disabled':''}>${asks(c)?asks(c)+' gold':'Joins free'}</button>`)).join('')||note('Nobody else is looking for a ship today.'))+head('Your crew')+S.crew.map((c,i)=>row(c,`<button class="alt" data-fire="${i}">Dismiss</button>`)).join('')},
+ trade:()=>note(`Every port pays different prices. Your hold carries ${Math.floor(total(S.hold))} of ${ROOM[S.ship]}.`)+Object.entries(GOODS).map(([k,G])=>{const v=priceOf(k,S.at),h=Math.floor(S.hold[k]),b=v*2*10;return item(dot(k)+G.name,`Pays ${v} gold each. You have ${h}.`,'',`<button data-sell="${k}" ${h<1?'disabled':''}>${h<1?'None to sell':`Sell ${h} for ${h*v}`}</button><button class="alt" data-buy="${k}" ${room()<10?'disabled':off(b)}>${room()<10?'Hold is full':`Buy 10 for ${b}`}</button>`)}).join(''),
  ships:()=>SHIPS.map((s,i)=>{const own=S.own.includes(i),cur=S.ship===i,seen=(look??S.ship)===i;return item(s.name,`${s.size}. ${s.note}.`,`<div class="st">${bar('Health',s.hp,440,s.hp)}${bar('Speed',s.speed,140,s.speed)}${bar('Turning',s.turn,1.65,Math.round(s.turn*100))}${bar('Cannons',s.slots,8,s.slots+' a side')}</div>`,`<button data-ship="${i}" ${cur||!own&&S.gold<s.cost?'disabled':''}>${cur?'Your ship':own?'Sail this one':price(s.cost)}</button>${seen?'':`<button class="alt" data-look="${i}">See at the pier</button>`}`,seen)}).join(''),
  guns:()=>`<p style="margin:0 0 8px;font-size:15px;color:#bfd3d6">Pick a slot here or tap a cannon on your ${SHIPS[S.ship].name}. Each slot arms both sides, and swaps refund the old cannon in full.</p><div id="slots">${L.map((k,i)=>`<button data-slot="${i}" aria-pressed="${i===slot}" aria-label="Slot ${i+1}, ${GUNS[k].name}"><span class="brl" style="width:${GUNS[k].l*34}px;height:${GUNS[k].w*2+2}px;background:linear-gradient(#fff5,#0005),${GUNS[k].c}"></span>${i+1}</button>`).join('')}</div>`+
   Object.entries(GUNS).map(([k,G])=>{const c=G.cost-GUNS[L[slot]].cost,on=L[slot]===k,all=L.reduce((a,o)=>a+G.cost-GUNS[o].cost,0),same=L.every(o=>o===k),t=(c,n)=>c>0?price(c,n+':'):c<0?`${n}: get ${-c} back`:n;return item(G.name,G.txt,`<div class="st">${bar('Damage',G.dmg,26,G.dmg)}${bar('Reload',1/G.rel,1/1.1,G.rel+' s')}${bar('Range',G.range,600,G.range)}</div>`,`<button data-gun="${k}" ${on?'disabled':off(c)}>${on?'In slot '+(slot+1):t(c,'Slot '+(slot+1))}</button><button class="alt" data-allguns="${k}" ${same?'disabled':off(all)}>${same?'In every slot':t(all,'Every slot')}</button>`,on)}).join(''),
  ups:()=>`<p style="margin:0;font-size:15px;color:#bfd3d6">Upgrades carry over to every ship you sail.</p>`+UPS.map(u=>{const l=lv(u.id),m=upMax(u),c=upCost(u,l),pc=n=>Math.round(u.per*n*100)+'%';return item(u.name,`${u.txt} per level.${l?` Now at ${pc(l)}`:''}${l&&l<m?`, next ${pc(l+1)}.`:l?', fully upgraded.':''}`,`<div class="pip">${Array.from({length:m},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div>`,`<button data-up="${u.id}" ${l>=m?'disabled':off(c)}>${l>=m?'Maxed':price(c)}</button>`)}).join(''),
- local:()=>{const here=PORTS[S.at].name,all=Object.entries(RELICS),mine=all.find(([,R])=>R.port===here);return(mine?item(mine[1].name,`${mine[1].txt}. Sold only in ${here}.`,'',`<button data-relic="${mine[0]}" ${has(mine[0])?'disabled':off(mine[1].cost)}>${has(mine[0])?'Yours':price(mine[1].cost)}</button>`,1):`<p style="margin:0 0 8px;color:#bfd3d6">${here} has no special goods. Every other port sells one thing you can't buy anywhere else.</p>`)+
+ local:()=>{const here=at.name,all=Object.entries(RELICS),mine=all.find(([,R])=>R.port===here);return(mine?item(mine[1].name,`${mine[1].txt}. Sold only in ${here}.`,'',`<button data-relic="${mine[0]}" ${has(mine[0])?'disabled':off(mine[1].cost)}>${has(mine[0])?'Yours':price(mine[1].cost)}</button>`,1):`<p style="margin:0 0 8px;color:#bfd3d6">${here} has no special goods. Every other port sells one thing you can't buy anywhere else.</p>`)+
   all.filter(([k,R])=>R.port!==here).map(([k,R])=>{const known=S.ports.includes(PORTS.findIndex(p=>p.name===R.port));return has(k)?item(R.name,R.txt+'.','','<button disabled>Yours</button>'):known?item(R.name,`${R.txt}. Sold in ${R.port} for ${R.cost}.`,'',''):item('Unknown','Find another port to learn what it sells.','','')}).join('')}};
- $('stock').innerHTML=stock[tab]()}
-$('port').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,main=document.querySelector('#shop main');if(b.id==='sailout')return setSail();let quiet=0;
+ $('stock').innerHTML=stock[tab]();const nm=$('bname');if(nm){nm.value=S.base.name;nm.onchange=()=>{S.base.name=nm.value.trim()||"Captain's Rest";base.name=S.base.name;$('pname').textContent=base.name;store()}}}
+$('port').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,main=document.querySelector('#shop main');if(b.id==='sailout')return S.crew.length<NEED[S.ship]?undefined:setSail();let quiet=0;
  if(d.tab){tab=d.tab;look=null;quiet=1;main.scrollTop=0}
  else if(d.look){look=+d.look;quiet=1}
- else if(d.ship){const i=+d.ship;if(!S.own.includes(i)){if(S.gold<SHIPS[i].cost)return;S.gold-=SHIPS[i].cost;S.own.push(i);S.hp=1}S.ship=i;slot=0;look=null}
+ else if(d.ship){const i=+d.ship;if(!S.own.includes(i)){if(S.gold<SHIPS[i].cost)return;S.gold-=SHIPS[i].cost;S.own.push(i);S.hp=1}S.ship=i;if(S.crew.length>CREW[i])S.crew=S.crew.sort((a,b)=>wage(b)-wage(a)).slice(0,CREW[i]);slot=0;look=null}
  else if(d.slot){slot=+d.slot;quiet=1}
  else if(d.gun){const L=S.load[S.ship],c=GUNS[d.gun].cost-GUNS[L[slot]].cost;if(S.gold<c)return;S.gold-=c;L[slot]=d.gun}
  else if(d.allguns){const L=S.load[S.ship],c=L.reduce((a,o)=>a+GUNS[d.allguns].cost-GUNS[o].cost,0);if(S.gold<c)return;S.gold-=c;L.fill(d.allguns)}
  else if(d.up){const u=UPS.find(u=>u.id===d.up),c=upCost(u,lv(u.id));if(S.gold<c||lv(u.id)>=upMax(u))return;S.gold-=c;S.up[u.id]=lv(u.id)+1}
  else if(d.relic){const k=d.relic;if(has(k)||S.gold<RELICS[k].cost)return;S.gold-=RELICS[k].cost;S.relics.push(k);if(k==='charts')treasures().forEach(i=>S.clues.includes(i)||S.clues.push(i))}
+ else if(d.fix){if(!pay(fixCost(d.fix)))return;delete S.base.dmg[d.fix];loadBase()}
+ else if(d.hire){const c=S.hands[d.hire],p=c&&asks(c);if(!c||S.gold<p||S.crew.length>=CREW[S.ship])return;S.gold-=p;S.crew.push(c);S.hands.splice(d.hire,1)}
+ else if(d.job){if(S.q.jobs.length>2)return;S.q.jobs.push(...S.offers.splice(+d.job,1))}
+ else if(d.dropjob){S.q.jobs.splice(+d.dropjob,1)}
+ else if(d.fire){S.crew.splice(d.fire,1);quiet=1;store()}
+ else if(d.build){const k=d.build,c=BUILD[k].cost[S.base.b[k]];if(S.base.dmg?.[k])return;if(!c||!pay(c))return;S.base.b[k]++;loadBase();boom(400,.3,.2)}
+ else if(d.camp){if(!camp(+d.camp))return}
+ else if(d.take){const k=d.take,n=min(20,Math.floor(S.base.store[k]),Math.floor(room()));S.base.store[k]-=n;S.hold[k]+=n}
+ else if(d.stow){const k=d.stow,n=min(S.hold[k],cap()-S.base.store[k]);S.hold[k]-=n;S.base.store[k]+=n}
+ else if(d.sell){const k=d.sell,n=Math.floor(S.hold[k]);S.hold[k]-=n;S.gold+=n*priceOf(k,S.at)}
+ else if(d.buy){const k=d.buy,c=priceOf(k,S.at)*20;if(S.gold<c||room()<10)return;S.gold-=c;S.hold[k]+=10}
+ else if(d.mend){const full=player().max,m=MEND[blv('yard')],n=min(Math.ceil((1-S.hp)*full/m),have('wood'));if(!m||n<1||!pay({wood:n}))return;S.hp=min(1,S.hp+n*m/full);if(S.hp>.995)S.hp=1}
  else if(d.fine){const c=fine();if(S.gold<c)return;S.gold-=c;S.wanted=0}
  else if(d.repair){const c=repairCost(),pay=min(c,S.gold);if(!pay)return;S.gold-=pay;S.hp+=(1-S.hp)*pay/c;if(pay===c)S.hp=1}
  else return;
@@ -428,10 +653,12 @@ const NS=256,noiseData=(()=>{let q=7;const R=()=>{q=q*16807%2147483647;return q/
 let seaDraw=null;
 (()=>{const c=$('sea'),G=c.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!G)return;
  const fs=`#version 300 es
-precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd;uniform float z,t;uniform vec4 I[16];uniform int n;out vec4 o;
+precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd;uniform float z,t,st;uniform vec4 I[16],Q[3];uniform int n;out vec4 o;
 vec4 nz(vec2 p){return texture(N,p);}
 void main(){
  vec2 p=cam+vec2(gl_FragCoord.x-res.x*.5,res.y*.5-gl_FragCoord.y)/z;
+ float eye=0.,sw=0.;for(int i=0;i<3;i++){vec4 w=Q[i];if(w.w<=0.)continue;vec2 q=p-w.xy;float l=length(q)/w.z;if(l>=1.)continue;float k=(1.-l)*(1.-l)*w.w,a=k*5.5-t*k*1.3;float c0=cos(k*4.),s0=sin(k*4.);
+  float an=atan(q.y,q.x),arm=sin(an*3.-t*2.6-9.*log(l+.06));sw=max(sw,smoothstep(.25,1.,arm+.35*(texture(N,q/70.).r-.5))*smoothstep(1.,.62,l)*smoothstep(.05,.2,l)*w.w);eye=max(eye,smoothstep(.42,.03,l)*w.w);p=w.xy+mat2(c0,s0,-s0,c0)*q;}
  vec4 far=nz(p/3400.),mid=nz(p/410.),fine=nz(p/88.);
  float e=9.,R=100.,port=0.;vec2 od=vec2(0);
  for(int i=0;i<n;i++){vec2 q=p-I[i].xy;float l=length(q);if(l>I[i].z*1.3+260.)continue;float s=I[i].w,pt=0.;if(s>=100.){s-=100.;pt=1.;}
@@ -442,7 +669,7 @@ void main(){
   vec2 w1=p/250.+wd*t*.014,w2=p/104.+vec2(-wd.y,wd.x)*t*.016,w3=p/39.+wd*t*.05;
   vec4 a=nz(w1),b=nz(w2),c=nz(w3);
   float ph=dot(p,wd)*.045-t*1.1+mid.r*9.;
-  vec2 g=(a.ba-.5)*.62+(b.ba-.5)*.6+(c.ba-.5)*.42+wd*cos(ph)*.045;
+  vec2 g=(a.ba-.5)*.62+(b.ba-.5)*.6+(c.ba-.5)*.42+wd*cos(ph)*(.045+.09*st);g*=1.+st*.7;
   vec3 M=normalize(vec3(-g,1.));
   float dep=clamp(sh/150.+(mid.g-.5)*.25,0.,1.);
   vec3 deep=mix(vec3(.012,.135,.215),vec3(.02,.235,.30),far.r);
@@ -454,8 +681,9 @@ void main(){
   col*=.74+.42*clamp(dot(M,L)/L.z,0.,2.);
   float slope=1.-M.z;col+=vec3(.20,.31,.36)*slope*1.5;
   vec3 H=normalize(normalize(vec3(-.3,-.38,1.))+vec3(0,0,1));
-  col+=vec3(1.,.95,.82)*pow(max(dot(M,H),0.),420.)*.55;
-  float cr=a.r*.55+b.r*.45,cap=smoothstep(.66,.8,cr)*smoothstep(.42,.72,nz(p/27.+wd*t*.02).g)*dep;
+  col+=vec3(1.,.95,.82)*pow(max(dot(M,H),0.),420.)*.55*(1.-st*.85);
+  float cr=a.r*.55+b.r*.45,cap=smoothstep(.66-.17*st,.8-.12*st,cr)*smoothstep(.42,.72,nz(p/27.+wd*t*.02).g)*dep;
+  col=mix(col,vec3(.004,.035,.06),eye*.9);cap=max(cap*(1.-eye),sw*.95*smoothstep(.2,.6,c.r));
   float bz=sh/52.,br=smoothstep(.3,.62,fine.g*.6+c.r*.4),v=fract(bz+t*.085+mid.g*.9);
   float surf=(smoothstep(0.,.07,v)*(1.-smoothstep(.07,.42,v)))*(1.-smoothstep(.5,1.7,bz))*br;
   float lap=1.-smoothstep(1.,8.+4.*sin(t*.7+mid.r*20.),sh+c.g*7.);
@@ -476,16 +704,16 @@ void main(){
   lc*=1.-.3*smoothstep(.0,.5,gr)*(1.-smoothstep(.5,1.,gr));
   col=mix(col,lc,1.-smoothstep(-2.,2.,sh));
  }
- float cl=smoothstep(.5,.74,nz(p/3900.+wd*t*.0011).g);col*=1.-.3*cl;
+ float cl=smoothstep(.5,.74,nz(p/3900.+wd*t*.0011).g);col*=1.-.3*cl*(1.-st);col=mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.8,.92,1.),st*.55)*(1.-st*.34);
  o=vec4(col,1.);}`;
  const sh=(t,s)=>{const x=G.createShader(t);G.shaderSource(x,s);G.compileShader(x);if(!G.getShaderParameter(x,G.COMPILE_STATUS))throw G.getShaderInfoLog(x);return x};
  try{const P=G.createProgram();G.attachShader(P,sh(G.VERTEX_SHADER,`#version 300 es
 void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`));G.attachShader(P,sh(G.FRAGMENT_SHADER,fs));G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS))throw G.getProgramInfoLog(P);G.useProgram(P);
   G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,NS,NS,0,G.RGBA,G.UNSIGNED_BYTE,noiseData);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
-  const u=n=>G.getUniformLocation(P,n),U={cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),I:u('I'),n:u('n')},I=new Float32Array(64);let q=1.25,slow=0,prev=0,N=0;
+  const u=n=>G.getUniformLocation(P,n),U={cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),st:u('st'),I:u('I'),Q:u('Q'),n:u('n')},I=new Float32Array(64),PW=new Float32Array(12);let q=1.25,slow=0,prev=0,N=0;
   seaDraw=(z,near)=>{const now=performance.now(),d=now-prev;prev=now;if(d<200){slow+=d;if(++N===45){if(slow/N>22&&q>.4)q*=.75;slow=N=0}}/* drop water resolution on slow devices */
    const k=min(D,q),w=Math.round(W*k),h=Math.round(H*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}G.viewport(0,0,w,h);
-   const l=near.slice(0,16);l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+(o.port?100:0)],i*4));G.uniform4fv(U.I,I);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.drawArrays(G.TRIANGLES,0,3)};
+   const l=near.slice(0,16);l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+(o.port||o.home||o.den?100:0)],i*4));G.uniform4fv(U.I,I);PW.fill(0);if(me)pools.slice(0,3).forEach((w,i)=>PW.set([w.x,w.y,w.r,w.k],i*4));G.uniform4fv(U.Q,PW);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.uniform1f(U.st,me?air.storm:0);G.drawArrays(G.TRIANGLES,0,3)};
   c.addEventListener('webglcontextlost',()=>{seaDraw=null;c.style.display='none'})
  }catch(e){console.warn('Water shader unavailable, using simple water.',e);seaDraw=null;c.style.display='none'}})();
 
@@ -542,7 +770,7 @@ function drawShip(x,s){const L=s.len,B=L*s.beam,base=x.globalAlpha,ca=cos(s.a),s
  const wreck=(px,w,e)=>{x.save();x.translate(px,0);x.rotate(e*.5);x.fillStyle=mix(cloth,.72);x.beginPath();x.moveTo(-2,w*.5*e);x.lineTo(w*.45,w*.7*e);x.lineTo(w*.2,w*1.05*e);x.lineTo(w*.4,w*1.5*e);x.lineTo(-w*.15,w*1.25*e);x.lineTo(-w*.3,w*1.45*e);x.closePath();x.fill();x.strokeStyle='#2f1d10';x.lineWidth=2.6;x.beginPath();x.moveTo(0,0);x.lineTo(0,w*1.6*e);x.stroke();x.strokeStyle='#8a653e';x.lineWidth=.8;x.stroke();x.restore();x.fillStyle='#d3ab72';x.beginPath();x.arc(px,0,2.2,0,TAU);x.fill()};
  const tears=(n,at)=>{x.fillStyle='#2c1c12';for(let i=0;i<n;i++){const[a,b]=at(abs(sin(i*7.3+mast+1)*91)%1,abs(sin(i*3.7+2)*57)%1),q=1+(i%3)*.7+dm*1.6;x.beginPath();x.moveTo(a-q,b-q*.6);x.lineTo(a+q*.4,b-q*1.3);x.lineTo(a+q,b+q*.5);x.lineTo(a-q*.3,b+q*1.4);x.fill()}};
  const torn=Math.round(max(dm*6,(1-s.rig)*7)),[sx,sy]=lo(L*.045,L*.06);
- const m=s.masts,open=[.12,.45,.75,1][s.sail]*(.35+.65*s.rig);
+ const m=s.masts,open=reef([.12,.45,.75,1],s.set??s.sail)*(.35+.65*s.rig);
  const spar=(ax,ay,bx,by,w)=>{x.lineCap='round';x.strokeStyle='#27170c';x.lineWidth=w;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();x.strokeStyle='#96703f';x.lineWidth=w*.35;x.stroke();x.lineCap='butt'};
  const pole=(px,q)=>{const G=x.createRadialGradient(px-q*.3,-q*.3,0,px,0,q);G.addColorStop(0,'#c79a61');G.addColorStop(1,'#3a2413');x.fillStyle=G;x.beginPath();x.arc(px,0,q,0,TAU);x.fill()};
  const rope=l=>{x.strokeStyle='#1c130c99';x.lineWidth=.45;x.beginPath();for(const[a,b,c,d]of l){x.moveTo(a,b);x.lineTo(c,d)}x.stroke()};
@@ -570,16 +798,17 @@ const palmArt=v=>paint('palm'+v,60,60,4,x=>{for(let i=0;i<v*9;i++)x.R();const n=
 const palmDark=v=>paint('palmd'+v,60,60,2,x=>{put(x,palmArt(v));x.globalCompositeOperation='source-in';x.fillStyle='#0a140c';x.fillRect(-30,-30,60,60)});
 function palmTree(X,Y,k,a){const v=abs(Math.round(a*7))%3;g.save();g.translate(X+8*k,Y+10*k);g.rotate(a);g.globalAlpha=.42;put(g,palmDark(v),k);g.restore();g.save();g.translate(X,Y);g.rotate(a+sin(time*.9+X)*.025);put(g,palmArt(v),k);g.restore()}
 /* a harbour town with its pier, painted once per port with sun and shadows baked in */
-const townArt=o=>paint('town'+o.name,560,560,2,x=>{const R=x.R,D=o.da,rot=(a,b)=>[a*cos(D)-b*sin(D),a*sin(D)+b*cos(D)];for(let i=0;i<o.s*20;i++)R();
+const townArt=o=>paint('town'+(o.home?'base'+o.sig:o.den?'den'+o.i:o.name),max(560,o.r*2+300),max(560,o.r*2+300),2,x=>{const R=x.R,D=o.da,rot=(a,b)=>[a*cos(D)-b*sin(D),a*sin(D)+b*cos(D)];for(let i=0;i<o.s*20;i++)R();
  const plank=(ax,ay,w,h,along)=>{/* pier section in pier space */x.save();x.rotate(D);for(let i=0;i<(along?w:h);i+=3.2){x.fillStyle=mix('#8b6b47',.75+R()*.5);along?x.fillRect(ax+i,ay+(R()-.5)*1.5,2.9,h):x.fillRect(ax+(R()-.5)*1.5,ay+i,w,2.9)}x.restore()};
  const shade=(ax,ay,w,h)=>{x.save();x.translate(7,10);x.rotate(D);x.shadowColor='#02131b';x.shadowBlur=12;x.fillStyle='#02131b70';x.fillRect(ax,ay,w,h);x.restore()};
  shade(o.r*.72,-11,o.r*.28+100,22);shade(o.r+62,-46,20,92);plank(o.r*.72,-11,o.r*.28+100,22,1);plank(o.r+62,-46,20,92,0);
  x.save();x.rotate(D);for(let i=o.r*.8;i<o.r+100;i+=22)for(const e of[-1,1]){x.fillStyle='#2a1b10';x.beginPath();x.arc(i,e*11,2.4,0,TAU);x.fill();x.fillStyle='#a98658';x.beginPath();x.arc(i-.5,e*11-.5,1.5,0,TAU);x.fill()}
  for(const[a,b,c]of[[o.r+68,-34,'#8a5f33'],[o.r+74,-27,'#76522f'],[o.r+70,30,'#8a5f33'],[o.r+40,-6,'#76522f']]){x.fillStyle='#0007';x.fillRect(a+1,b+1.5,7,7);x.fillStyle=c;x.fillRect(a,b,7,7);x.strokeStyle='#2a1b10';x.lineWidth=.6;x.strokeRect(a,b,7,7);x.beginPath();x.moveTo(a,b);x.lineTo(a+7,b+7);x.stroke()}
  for(const[a,b,q]of[[o.r+30,24,.2],[o.r+36,-27,-.15]]){x.save();x.translate(a,b);x.rotate(q);x.fillStyle='#02131b60';x.beginPath();x.ellipse(2,3,16,6,0,0,TAU);x.fill();x.fillStyle='#c8b893';x.beginPath();x.ellipse(0,0,16,6,0,0,TAU);x.fill();x.fillStyle='#4d3520';x.beginPath();x.ellipse(0,0,13.5,4.2,0,0,TAU);x.fill();x.fillStyle='#a98658';for(const i of[-6,0,6])x.fillRect(i,-4,1.6,8);x.restore()}x.restore();
- const houses=[[72,-40,42,27,0],[78,36,38,28,.12],[34,-74,36,26,-.3],[36,72,42,26,.25],[24,2,50,40,0],[-30,-52,34,26,.5],[-22,50,34,24,-.4],[72,-76,24,20,.2],[-48,2,30,24,1.5],[70,68,26,20,-.1],[2,-30,20,16,.1]];
+ if(o.den){/* palisade */for(let i=0,n=Math.round(o.r*1.1);i<n;i++){const a=i/n*TAU,l=o.r*.7+(R()-.5)*2,X=cos(a)*l,Y=sin(a)*l;if(abs(ad(a,D))<.13)continue;x.fillStyle='#0a0a0870';x.beginPath();x.arc(X+2.5,Y+3.5,2.9,0,TAU);x.fill();x.fillStyle=mix('#7a5a38',.6+R()*.5);x.beginPath();x.arc(X,Y,2.7,0,TAU);x.fill();x.fillStyle='#c9a26a';x.beginPath();x.arc(X-.7,Y-.8,.9,0,TAU);x.fill()}}
+ const houses=o.houses||[[72,-40,42,27,0],[78,36,38,28,.12],[34,-74,36,26,-.3],[36,72,42,26,.25],[24,2,50,40,0],[-30,-52,34,26,.5],[-22,50,34,24,-.4],[72,-76,24,20,.2],[-48,2,30,24,1.5],[70,68,26,20,-.1],[2,-30,20,16,.1]];
  for(const h of houses){const[X,Y]=rot(h[0],h[1]);x.save();x.translate(X+5,Y+7);x.rotate(D+h[4]);x.shadowColor='#0a0a08';x.shadowBlur=9;x.fillStyle='#0a0a0880';x.fillRect(-h[2]/2,-h[3]/2,h[2],h[3]);x.restore()}
- houses.forEach(([a,b,w,h,q],n)=>{const[X,Y]=rot(a,b),A=D+q,c=n===4?'#7d8287':['#a5532f','#b0623a','#96492b','#8f7a55'][n%4];x.save();x.translate(X,Y);x.rotate(A);const W=w/2,V=h/2,r=W-V*.75;
+ houses.forEach(([a,b,w,h,q,col],n)=>{const[X,Y]=rot(a,b),A=D+q,c=col||(n===4&&!o.home)?col||'#7d8287':['#a5532f','#b0623a','#96492b','#8f7a55'][n%4];x.save();x.translate(X,Y);x.rotate(A);const W=w/2,V=h/2,r=W-V*.75;
   for(const[pts,nx,ny]of[[[[-W,-V],[W,-V],[r,0],[-r,0]],0,-1],[[[-W,V],[W,V],[r,0],[-r,0]],0,1],[[[-W,-V],[-W,V],[-r,0]],-1,0],[[[W,-V],[W,V],[r,0]],1,0]]){const wx=nx*cos(A)-ny*sin(A),wy=nx*sin(A)+ny*cos(A),lit=.78+.42*(-.63*wx-.77*wy);x.beginPath();pts.forEach(p=>x.lineTo(...p));x.closePath();x.fillStyle=mix(c,lit);x.fill();x.save();x.clip();
    for(let i=0;i<160;i++){x.fillStyle=mix(c,lit*(.8+R()*.4));x.fillRect((R()-.5)*w,(R()-.5)*h,ny?1.6:2.4,ny?2.4:1.6)}x.strokeStyle='#0000002e';x.lineWidth=.5;x.beginPath();if(ny)for(let i=2;i<V;i+=2.4){x.moveTo(-W,ny*i);x.lineTo(W,ny*i)}else for(let i=2;i<W;i+=2.4){x.moveTo(nx*i,-V);x.lineTo(nx*i,V)}x.stroke();x.restore()}
   x.strokeStyle='#00000055';x.lineWidth=.8;x.strokeRect(-W,-V,w,h);x.strokeStyle='#ffe9c855';x.lineWidth=1;x.beginPath();x.moveTo(-r,0);x.lineTo(r,0);x.stroke();x.fillStyle='#0006';x.fillRect(r*.4+1.5,-V*.4+2,5,5);x.fillStyle='#6d625a';x.fillRect(r*.4,-V*.4,5,5);x.fillStyle='#17110d';x.fillRect(r*.4+1.3,-V*.4+1.3,2.4,2.4);x.restore()})});
@@ -593,32 +822,35 @@ function draw(){
  const z=berthed?berthed.z:mode==='title'?Z*1.15:max(.45,Z*.82),V=me?me.view:1e9,far=o=>me?hypot(o.x-me.x,o.y-me.y):0;g.translate(W/2,H/2);g.scale(z,z);g.translate(-cam.x,-cam.y);
  const hw=W/2/z,hh=H/2/z,x0=cam.x-hw,y0=cam.y-hh;
  const near=isles.filter(o=>abs(o.x-cam.x)<hw+o.r*1.3+170&&abs(o.y-cam.y)<hh+o.r*1.3+170);
- if(seaDraw)seaDraw(z,near);else for(const o of near){blob(o,1.22,'#2f9c9c');blob(o,1.1,'#6fc0b0')}
+ if(seaDraw)seaDraw(z,near);else for(const w of pools){g.strokeStyle='#dff2f1';g.lineWidth=3;for(let i=1;i<6;i++){g.globalAlpha=w.k*(.7-i*.1);g.beginPath();g.arc(w.x,w.y,w.r*i/6,time*(7-i)*.5,time*(7-i)*.5+4.2);g.stroke()}g.globalAlpha=1}
+ if(!seaDraw)for(const o of near){blob(o,1.22,'#2f9c9c');blob(o,1.1,'#6fc0b0')}
  const bit=p=>{const a=clamp(p.t/p.m,0,1);if(p.ring){g.globalAlpha=a*.6;g.strokeStyle='#e6f4f3';g.lineWidth=1.6;g.beginPath();g.arc(p.x,p.y,p.r,0,TAU);g.stroke();return}
   if(p.c==='#ffb21f'||p.c==='#ffd23f'){g.globalCompositeOperation='lighter';g.globalAlpha=min(1,a*1.4);softly(g,p.c,p.x,p.y,p.r*(p.r>6?2.2:1.5),0);g.globalCompositeOperation='source-over';return}
   if(!p.g){g.globalAlpha=min(1,a*2);g.fillStyle=p.c==='#c98d55'?'#6d4a2a':p.c;g.save();g.translate(p.x,p.y);g.rotate(p.vx*.1+p.t*9);g.fillRect(-p.r*1.5,-p.r*.35,p.r*3,p.r*.7);g.restore();return}
   g.globalAlpha=a*(p.low?.5:.8);softly(g,p.c,p.x,p.y,p.r,p.v??=random()*3|0)};
  bits.forEach(p=>p.low&&far(p)<V&&bit(p));g.globalAlpha=1;
- if(!berthed)for(const o of near)if(o.port)pier(o);
- for(const o of near){if(!seaDraw){blob(o,.98,'#cdb27f');blob(o,.7,'#5b7a3a');blob({...o,s:o.s+1},.48,'#3f6230')}if(o.port)town(o);
-  for(const[a,b,k]of o.palms)palmTree(o.x+a,o.y+b,k*.85,a);if(o.tr&&far(o)<V+o.r&&!S.dug.includes(WORLD.indexOf(o)))cross(o)}
- if(!berthed)wildlife(x0,y0,hw,hh,V);if(!berthed)for(const o of near)if(o.port)sign(o);
- for(const c of crates){if(far(c)>V)continue;if(c.plank||c.raft){drift(c);continue}g.save();g.translate(c.x,c.y+sin(time*2+c.p)*2);g.rotate(c.p+sin(time+c.p)*.15);const sk=min(1,c.t/4);g.globalAlpha=min(1,.25+sk,(V-far(c))/70)*(c.t<.6?c.t/.6:1);g.scale(.6+.4*sk,.6+.4*sk);g.save();g.globalAlpha*=.5;softly(g,'#d8fbf6',0,0,13,1);g.restore();put(g,crateArt(c.heal?1:0));if(sk<1){g.globalAlpha*=.75*(1-sk);softly(g,'#0b3a4a',0,0,11,0)}g.restore()}
- if(me&&live(me)&&mode==='play')for(const e of[-1,1])for(const R of new Set(me.load.map(k=>GUNS[k].range))){const rd=me.load.some((k,i)=>GUNS[k].range===R&&me.cd[e][i]<=0),m=me.a+e*PI/2;const G=g.createRadialGradient(me.x,me.y,R*.15,me.x,me.y,R),a=rd?'2b':'10';G.addColorStop(0,'#ffffff00');G.addColorStop(1,'#ffffff'+a);g.fillStyle=G;g.beginPath();g.moveTo(me.x,me.y);g.arc(me.x,me.y,R,m-.38,m+.38);g.closePath();g.fill();g.strokeStyle=rd?'#ffffff80':'#ffffff2e';g.lineWidth=1.5;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}
- for(const s of ships){const seenBy=s.me?1:clamp((V-far(s))/70,0,1);if(s.sink>=1||!seenBy)continue;g.save();g.translate(s.x,s.y);g.globalAlpha=seenBy;if(s.sink){const f=s.sink,k=1-(1-f)**2,L=s.len;g.globalAlpha=seenBy*(1-.45*f)*min(1,(1-f)*5);for(const e of[-1,1]){g.save();g.rotate(s.a);g.translate(e*k*L*.22,0);g.rotate(e*k*.55);g.scale(1-k*.35,1-k*.25);g.beginPath();g.moveTo(e*L*1.2,-L);for(let i=-4;i<=4;i++)g.lineTo((i%2?1:-1)*L*.03,i/4*L);g.lineTo(e*L*1.2,L);g.closePath();g.clip();g.rotate(-s.a);drawShip(g,s);g.restore()}}else drawShip(g,s);g.restore();
+ if(!berthed)for(const o of near)if(o.port||o.home)pier(o);
+ for(const o of near){if(!seaDraw){blob(o,.98,'#cdb27f');blob(o,.7,'#5b7a3a');blob({...o,s:o.s+1},.48,'#3f6230')}if(o.port||o.home||o.den)town(o);else if(o.res)put2(o);
+  if(!o.home&&!o.den&&o.res!=='wood'&&o.res!=='stone')for(const[a,b,k]of o.palms)palmTree(o.x+a,o.y+b,k*.85,a);if(o.tr&&far(o)<V+o.r&&!S.dug.includes(WORLD.indexOf(o)))cross(o)}
+ if(!berthed)wildlife(x0,y0,hw,hh,V);if(!berthed)for(const o of near)if(o.port||o.home||o.den)sign(o);
+ for(const c of crates){if(far(c)>V)continue;if(c.plank||c.raft){drift(c);continue}g.save();g.translate(c.x,c.y+sin(time*2+c.p)*2);g.rotate(c.p+sin(time+c.p)*.15);const sk=min(1,c.t/4);g.globalAlpha=min(1,.25+sk,(V-far(c))/70)*(c.t<.6?c.t/.6:1);g.scale(.6+.4*sk,.6+.4*sk);g.save();g.globalAlpha*=.5;softly(g,'#d8fbf6',0,0,13,1);g.restore();put(g,crateArt(c.heal?1:0));if(c.good){g.fillStyle=GOODS[c.good].c;g.fillRect(-4.5,-4.5,9,9);g.strokeStyle='#2a1b10';g.lineWidth=1;g.strokeRect(-4.5,-4.5,9,9)}if(sk<1){g.globalAlpha*=.75*(1-sk);softly(g,'#0b3a4a',0,0,11,0)}g.restore()}
+ if(me&&live(me)&&mode==='play')for(const e of[-1,1])for(const R of new Set(me.load.map(k=>GUNS[k].range))){const rd=me.load.some((k,i)=>GUNS[k].range===R&&me.cd[e][i]<=0),m=me.a+e*PI/2;const G=g.createRadialGradient(me.x,me.y,R*.15,me.x,me.y,R),a=rd?'2b':'10';G.addColorStop(0,'#ffffff00');G.addColorStop(1,'#ffffff'+a);g.fillStyle=G;g.beginPath();g.moveTo(me.x,me.y);g.arc(me.x,me.y,R,m-.38,m+.38);g.closePath();g.fill();if(me.load.some(k=>GUNS[k].lob&&GUNS[k].range===R)){g.strokeStyle=rd?'#ffb21f40':'#ffb21f18';g.lineWidth=GUNS.mortar.lob*1.2;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}/* where mortar shells burst */g.strokeStyle=rd?'#ffffff80':'#ffffff2e';g.lineWidth=1.5;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}
+ for(const s of ships){const seenBy=s.me?1:clamp((V-far(s))/70,0,1);if(s.sink>=1||!seenBy)continue;if(s.tower){drawTower(s,seenBy);continue}g.save();g.translate(s.x,s.y);g.globalAlpha=seenBy;if(s.sink){const f=s.sink,k=1-(1-f)**2,L=s.len;g.globalAlpha=seenBy*(1-.45*f)*min(1,(1-f)*5);for(const e of[-1,1]){g.save();g.rotate(s.a);g.translate(e*k*L*.22,0);g.rotate(e*k*.55);g.scale(1-k*.35,1-k*.25);g.beginPath();g.moveTo(e*L*1.2,-L);for(let i=-4;i<=4;i++)g.lineTo((i%2?1:-1)*L*.03,i/4*L);g.lineTo(e*L*1.2,L);g.closePath();g.clip();g.rotate(-s.a);drawShip(g,s);g.restore()}}else drawShip(g,s);g.restore();
   if(!s.sink&&!s.me&&mode!=='title'&&seenBy===1){const w=max(44,s.len*.7),y=s.y-s.len*.5-22;g.fillStyle='#06363fcc';g.fillRect(s.x-w/2-2,y-2,w+4,9);const foeish=hostile(s,me||s);g.fillStyle=foeish?'#d92b3a':'#fff';g.fillRect(s.x-w/2,y,w*s.hp/s.max,5);const nm=s.trade||SIDES[s.fac].name;if(nm&&!s.boss){g.font='500 15px Rubik,sans-serif';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#06363f';g.lineWidth=4;g.strokeText(nm,s.x,y-8);g.fillStyle='#fff';g.fillText(nm,s.x,y-8)}if(s.boss){g.fillStyle='#fff';g.font='22px "Pirata One",serif';g.textAlign='center';g.fillText(s.boss,s.x,y-8)}}}
+ drawRaid();
  for(const b of balls){if(far(b)>V)continue;const r=b.G.r,h=b.G.lob?sin((1-b.t/b.m)*PI):0;g.fillStyle='#06363f44';g.beginPath();g.arc(b.x+4+h*12,b.y+8+h*40,r*.8,0,TAU);g.fill();g.fillStyle='#14202a';g.beginPath();if(b.G.chain){const q=time*30;g.arc(b.x+cos(q)*5,b.y+sin(q)*5,r,0,TAU);g.arc(b.x-cos(q)*5,b.y-sin(q)*5,r,0,TAU)}else g.arc(b.x,b.y-h*24,r*(1+h*.8),0,TAU);g.fill();g.fillStyle='#8fa0a8';g.beginPath();g.arc(b.x-r*.3,b.y-h*24-r*.35,r*.32*(1+h*.8),0,TAU);g.fill()}
  if(tutAt&&mode==='play'&&!tutAt.port){const q=(tutAt.len||30)*.75+8+sin(time*4)*4;g.strokeStyle='#ffd23f';g.lineWidth=2.5;g.setLineDash([9,8]);g.lineDashOffset=-time*16;g.beginPath();g.arc(tutAt.x,tutAt.y,q,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0}
  bits.forEach(p=>p.low||far(p)<V&&bit(p));g.globalAlpha=1;
  if(berthed&&tab==='guns'&&look===null){const L=me.len,q=((slot+.5)/me.guns-.5)*L*.62,y=L*me.beam*1.25;g.save();g.translate(me.x,me.y);g.rotate(me.a);g.strokeStyle='#ffd23f';g.lineWidth=1.4;for(const e of[-1,1]){g.beginPath();g.arc(q,e*y,L*.045+1.5,0,TAU);g.stroke()}g.restore()}
- if(me&&!berthed)fog(z,V);
+ if(bolts.length){g.save();g.globalCompositeOperation='lighter';g.lineJoin='round';for(const b of bolts){const a=b.t>.24||b.t<.16&&b.t>.08?1:.35;for(const[w,c]of[[16,'#4a7dff22'],[7,'#8fb4ff66'],[2.2,'#ffffff']]){g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();b.pts.forEach(p=>g.lineTo(...p));const[X,Y]=b.pts[b.twig];g.moveTo(X,Y);g.lineTo(X+46,Y+52);g.lineTo(X+62,Y+118);g.moveTo(X,Y);g.lineTo(X-30,Y+70);g.stroke()}softly(g,'#ffb21f',b.x,b.y,34,0)}g.restore()}
+ if(me&&!berthed)fog(z,V);if(me)rainfall();
  g.setTransform(D,0,0,D,0,0);
- if(mode!=='play')return;const arrow=(o,c,label)=>{const x=(o.x-cam.x)*z,y=(o.y-cam.y)*z;if(abs(x)<W/2-10&&abs(y)<H/2-10)return;const k=min((W/2-26)/abs(x||1),(H/2-26)/abs(y||1)),X=W/2+x*k,Y=clamp(H/2+y*k,W<700?270:26,H-60);
+ if(mode!=='play')return;const arrow=(o,c,label)=>{const x=(o.x-cam.x)*z,y=(o.y-cam.y)*z;if(abs(x)<W/2-10&&abs(y)<H/2-10)return;const k=min((W/2-26)/abs(x||1),(H/2-26)/abs(y||1)),X=W/2+x*k,Y=clamp(H/2+y*k,W<700?270:26,H-112);
   g.save();g.translate(X,Y);g.rotate(Math.atan2(y,x));g.fillStyle=c;g.strokeStyle=c==='#fff'?'#06363f':'#fff';g.lineWidth=2;g.beginPath();g.moveTo(14,0);g.lineTo(-9,-10);g.lineTo(-4,0);g.lineTo(-9,10);g.closePath();g.fill();g.stroke();g.restore();
   if(label){g.font='500 14px Rubik,sans-serif';g.textAlign=X>W/2?'right':'left';g.fillStyle='#fff';g.strokeStyle='#06363f';g.lineWidth=4;g.lineJoin='round';const tx=X+(X>W/2?-22:22);g.strokeText(label,tx,Y+5);g.fillText(label,tx,Y+5)}};
- const hp=S.ports.map(i=>PORTS[i]).sort((a,b)=>far(a)-far(b))[0];if(hp&&hp!==tutAt)arrow(hp,'#fff',hp.name);
+ const hp=S.ports.map(i=>PORTS[i]).sort((a,b)=>far(a)-far(b))[0];if(hp&&hp!==tutAt)arrow(hp,'#fff',hp.name);if(base)arrow(base,siege||S.warned?'#ff5a66':'#ffd23f',base.name);
  if(tutAt)arrow(tutAt,'#ffd23f',tutAt.name||'');
- for(const s of ships)if(!s.me&&live(s)&&far(s)<V&&s!==tutAt)arrow(s,hostile(s,me)?'#d92b3a':'#7fb2ec')}
+ for(const s of ships)if(!s.me&&live(s)&&far(s)<V&&s!==tutAt&&!s.tower)arrow(s,hostile(s,me)?'#d92b3a':'#7fb2ec')}
 /* fog of war: thick where you have never been, thin over charted water, clear within sight */
 const fc=document.createElement('canvas'),fg=fc.getContext('2d');
 const mist=(()=>{const c=document.createElement('canvas');c.width=c.height=NS;const x=c.getContext('2d'),d=x.createImageData(NS,NS);for(let i=0;i<NS*NS;i++){const v=noiseData[i*4]/255;d.data.set([150,170,178,clamp((v-.3)*300,0,170)],i*4)}x.putImageData(d,0,0);return fg.createPattern(c,'repeat')})();
@@ -628,6 +860,12 @@ function fog(z,V){const q=5,w=Math.ceil(W/q),h=Math.ceil(H/q);if(fc.width!==w||f
  const d=fg.createRadialGradient(me.x,me.y,V*.74,me.x,me.y,V);d.addColorStop(0,'#000');d.addColorStop(1,'#0000');fg.fillStyle=d;fg.beginPath();fg.arc(me.x,me.y,V,0,TAU);fg.fill();
  fg.globalCompositeOperation='source-atop';for(const[c,a,v]of[[4.2,.75,9],[1.7,.4,-14]]){fg.save();fg.translate(cos(wind)*time*v,sin(wind)*time*v);fg.scale(c,c);fg.globalAlpha=a;fg.fillStyle=mist;fg.fillRect(-20000,-20000,40000,40000);fg.restore()}
  g.setTransform(D,0,0,D,0,0);g.drawImage(fc,0,0,w*q,h*q)}
+/* rain, drifting fog, storm light and lightning, over the scene but under the panels */
+function rainfall(){g.setTransform(D,0,0,D,0,0);if(air.storm>.03){g.fillStyle=`rgba(8,18,28,${air.storm*.2})`;g.fillRect(0,0,W,H)}
+ if(air.fog>.03){for(const[c,a,v]of[[5,.62,16],[2.2,.36,-26]]){g.save();g.globalAlpha=a*air.fog;const ox=(cos(wind)*time*v-cam.x*.5)%(NS*c),oy=(sin(wind)*time*v-cam.y*.5)%(NS*c);g.translate(ox,oy);g.scale(c,c);g.fillStyle=mist;g.fillRect(-NS*2,-NS*2,W/c+NS*4,H/c+NS*4);g.restore()}}
+ if(air.rain>.03){const dx=cos(wind)*.34,n=Math.round(air.rain*W*H/5200),sp=1100+air.storm*500,len=13+air.storm*13;g.strokeStyle=`rgba(205,225,235,${.2+air.rain*.2})`;g.lineWidth=1;g.beginPath();for(let i=0;i<n;i++){const h=abs(sin(i*12.9898)*43758.5)%1,k=abs(sin(i*78.233)*12543.1)%1,v=sp*(.8+h*.4),y=(k*H*1.3+time*v)%(H+60)-40,x=((h*W*1.4+y*dx+i*7)%(W+80)+W+80)%(W+80)-40;g.moveTo(x,y);g.lineTo(x-dx*len,y-len)}g.stroke();
+  g.strokeStyle=`rgba(220,238,245,${.16*air.rain})`;for(let i=0;i<n/5;i++){const u=(time*1.9+i*.37)%1,c=Math.floor(time*1.9+i*.37),x=(abs(sin(c*3.1+i*9.7)*9871)%1)*W,y=(abs(sin(c*7.7+i*4.3)*6151)%1)*H;g.globalAlpha=1-u;g.beginPath();g.ellipse(x,y,1+u*6,.7+u*4,0,0,TAU);g.stroke()}g.globalAlpha=1}
+ if(flash>0){g.fillStyle=`rgba(225,236,255,${(flash>.72||flash<.55&&flash>.4?.55:.12)*flash})`;g.fillRect(0,0,W,H)}}
 function drift(c){g.save();g.translate(c.x,c.y+sin(time*1.6+c.p)*2);g.rotate(c.p+sin(time*.7+c.p)*.2);if(c.plank){g.fillStyle='#02131b66';g.fillRect(-11,-1,26,5);g.fillStyle='#6b4a2b';g.fillRect(-13,-2.5,26,5);g.fillStyle='#8f6b42';g.fillRect(-13,-2.5,26,1.4)}
  else{g.globalAlpha=.55;softly(g,'#d8fbf6',0,0,24,2);g.globalAlpha=1;for(let i=-2;i<3;i++){g.fillStyle=i%2?'#8b6b47':'#6d5031';g.fillRect(-18,i*7-3,36,6)}g.fillStyle='#d92b3a';g.beginPath();g.ellipse(0,0,6,8,0,0,TAU);g.fill();g.fillStyle='#e3a877';g.beginPath();g.arc(0,0,4,0,TAU);g.fill();g.strokeStyle='#e3a877';g.lineWidth=3;const w=sin(time*7)*4;g.beginPath();g.moveTo(3,-6);g.lineTo(12+w,-14);g.moveTo(3,6);g.lineTo(12-w,14);g.stroke()}g.restore()}
 function cross(o){const x=o.x+o.r*.55*cos(o.s),y=o.y+o.r*.55*sin(o.s),q=13;g.globalAlpha=.8;softly(g,'#cdb27f',x,y,24,1);g.globalAlpha=1;g.lineCap='round';g.strokeStyle='#8f1d22';g.lineWidth=6;g.beginPath();g.moveTo(x-q,y-q);g.lineTo(x+q,y+q);g.moveTo(x+q,y-q);g.lineTo(x-q,y+q);g.stroke();g.lineCap='butt';
@@ -668,49 +906,82 @@ function wildlife(x0,y0,hw,hh,V){if(!me)return;const n=700;for(let i=Math.floor(
   else for(let k=0;k<5;k++)dolphin((i+.5)*n,(j+.5)*n,230+[0,26,-20,12,-34][k],t-[0,.13,.17,.33,.38][k],.2,h*13+k*.37)}
  g.lineCap='round';for(const o of isles){if(hypot(o.x-me.x,o.y-me.y)>V+o.r)continue;for(let k=0;k<3;k++){const t=time*(.22+k*.05)+o.s+k*2.1,R=o.r*(.7+k*.25),x=o.x+cos(t)*R,y=o.y+sin(t)*R,f=sin(time*7+k*2+o.s)*4;if(hypot(x-me.x,y-me.y)>V-20)continue;g.save();g.translate(x,y);g.rotate(t+PI);g.strokeStyle='#06363f33';g.lineWidth=3;g.beginPath();g.moveTo(-3,20);g.lineTo(14,20);g.stroke();g.strokeStyle='#fff';g.beginPath();g.moveTo(-11-f*.4,f);g.quadraticCurveTo(-5,-5,0,0);g.quadraticCurveTo(5,-5,11+f*.4,f);g.stroke();g.restore()}}g.lineCap='butt'}
 function pier(o){g.save();g.translate(o.x,o.y);g.setLineDash([10,12]);g.strokeStyle=harbour===o?'#fff':'#ffffff50';g.lineWidth=2;g.beginPath();g.arc(0,0,o.r+230,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
-function town(o){g.save();g.translate(o.x,o.y);put(g,townArt(o));g.restore()}
-function sign(o){const f=sin(time*5);g.strokeStyle='#2f1d10';g.lineWidth=3;g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x,o.y-40);g.stroke();g.fillStyle='#a3262b';g.beginPath();g.moveTo(o.x+1,o.y-40);g.quadraticCurveTo(o.x+10,o.y-44+f*2,o.x+28,o.y-38+f*2);g.lineTo(o.x+28,o.y-23+f*2);g.quadraticCurveTo(o.x+10,o.y-28+f*2,o.x+1,o.y-24);g.fill();
+function town(o){g.save();g.translate(o.x,o.y);put(g,townArt(o));if(o.home)for(let i=0;i<blv('battery')*2;i++){const a=o.da+.75+i*(TAU-1.5)/max(1,blv('battery')*2-1);g.save();g.translate(cos(a)*o.r*.8,sin(a)*o.r*.8);put(g,towerArt());g.rotate(fort.aim?Math.atan2(fort.aim.y-o.y,fort.aim.x-o.x):a);g.fillStyle='#05080a88';g.fillRect(1,1,17,5);g.fillStyle='#20282c';g.fillRect(-5,-3,21,6);g.fillStyle='#5c6a70';g.fillRect(-4,-2.2,19,1.5);g.restore()}g.restore()}
+function drawTower(s,al){g.save();g.globalAlpha=al;g.translate(s.x,s.y);if(s.sink){softly(g,'#120c09',0,0,20,1);for(let i=0;i<9;i++){g.fillStyle=i%2?'#6d6a63':'#46433e';g.fillRect(cos(i*2.4)*11-3,sin(i*2.4)*10-3,6,5)}g.globalAlpha=al*.5;for(let i=0;i<4;i++){const u=(time*.5+i/4)%1;g.globalAlpha=al*(1-u)*.5;softly(g,'#2b3236',cos(wind)*u*46,sin(wind)*u*46,7+u*16,i%3)}g.restore();return}
+ put(g,towerArt());g.rotate(s.aim??s.a);g.fillStyle='#05080a88';g.fillRect(1,1,19,5);g.fillStyle='#20282c';g.fillRect(-5,-3,23,6);g.fillStyle='#5c6a70';g.fillRect(-4,-2.2,21,1.5);g.restore();if(s.flash>0){g.globalAlpha=.5;g.fillStyle='#fff';g.beginPath();g.arc(s.x,s.y,14,0,TAU);g.fill();g.globalAlpha=1}g.fillStyle='#06363fcc';g.fillRect(s.x-20,s.y-28,40,7);g.fillStyle='#d92b3a';g.fillRect(s.x-19,s.y-27,38*s.hp/s.max,5)}
+/* the landing party and the defenders */
+function person(u){g.save();g.translate(u.x,u.y);g.fillStyle='#0006';g.beginPath();g.ellipse(1.6,2.2,4,3,0,0,TAU);g.fill();g.rotate(u.a);const w=sin(u.p)*1.2;g.fillStyle='#2a1d14';g.fillRect(-1+w,-2.4,2.6,1.6);g.fillRect(-1-w,.8,2.6,1.6);g.fillStyle=u.k?'#e9dfc8':'#3b4a3f';g.beginPath();g.ellipse(0,0,2.3,4,0,0,TAU);g.fill();g.fillStyle='#d6a077';g.beginPath();g.arc(.3,0,1.9,0,TAU);g.fill();g.fillStyle=u.k?'#c3222e':'#15191c';g.beginPath();g.arc(-.3,0,1.9,PI*.5,PI*1.5);g.fill();g.rotate(u.hit>0?-.9+u.hit*8:.5);g.strokeStyle='#dfe8ea';g.lineWidth=.9;g.beginPath();g.moveTo(2,2.6);g.lineTo(8,3.4);g.stroke();g.restore()}
+function drawRaid(){if(!raid)return;const a=Math.atan2(me.y-raid.o.y,me.x-raid.o.x);for(let i=0;i<Math.ceil(raid.sent/10);i++){const b=a+(i-1)*.16,X=raid.o.x+cos(b)*raid.o.r*1.06,Y=raid.o.y+sin(b)*raid.o.r*1.06;g.save();g.translate(X,Y);g.rotate(b);g.fillStyle='#02131b60';g.beginPath();g.ellipse(2,3,14,5.5,0,0,TAU);g.fill();g.fillStyle='#c8b893';g.beginPath();g.ellipse(0,0,14,5.5,0,0,TAU);g.fill();g.fillStyle='#4d3520';g.beginPath();g.ellipse(0,0,11.5,3.8,0,0,TAU);g.fill();g.restore()}
+ [...raid.foes,...raid.mine].sort((a,b)=>a.y-b.y).forEach(person);if(raid.shell){const k=1-raid.shell.t/.55,X=me.x+(raid.shell.x-me.x)*k,Y=me.y+(raid.shell.y-me.y)*k;g.fillStyle='#14202a';for(let i=0;i<3;i++){g.beginPath();g.arc(X+i*7-7,Y-sin(k*PI)*46+i*4,4,0,TAU);g.fill()}g.strokeStyle='#ffb21f';g.lineWidth=2;g.beginPath();g.arc(raid.shell.x,raid.shell.y,28,0,TAU);g.stroke()}}
+const towerArt=()=>paint('tower',44,44,4,x=>{x.fillStyle='#02131b80';x.beginPath();x.arc(4,5,15,0,TAU);x.fill();let G=x.createLinearGradient(-12,-14,12,14);G.addColorStop(0,'#c9c4b6');G.addColorStop(1,'#5f5d57');x.fillStyle=G;x.beginPath();x.arc(0,0,14.5,0,TAU);x.fill();for(let i=0;i<12;i++){const a=i/12*TAU;x.strokeStyle='#0005';x.lineWidth=.7;x.beginPath();x.moveTo(cos(a)*10,sin(a)*10);x.lineTo(cos(a)*14.5,sin(a)*14.5);x.stroke()}x.fillStyle='#4d463c';x.beginPath();x.arc(0,0,10,0,TAU);x.fill();x.fillStyle='#8b7a5e';x.beginPath();x.arc(.6,.8,9,0,TAU);x.fill()});
+/* resource islands: a painted overlay, plus a camp on the shore once you build one */
+const lump=(x,X,Y,q,c)=>{x.fillStyle='#07100a66';x.beginPath();x.arc(X+q*.4,Y+q*.5,q*1.02,0,TAU);x.fill();const G=x.createRadialGradient(X-q*.4,Y-q*.45,q*.1,X,Y,q);G.addColorStop(0,mix(c,1.5));G.addColorStop(.6,mix(c,.95));G.addColorStop(1,mix(c,.45));x.fillStyle=G;x.beginPath();x.arc(X,Y,q,0,TAU);x.fill();for(let i=0;i<16;i++){const a=x.R()*TAU,l=x.R()**.5*q*.86,dx=cos(a)*l,dy=sin(a)*l,k=1-.45*(dx*.63+dy*.77)/q;x.fillStyle=mix(c,k*(.75+x.R()*.5));x.beginPath();x.arc(X+dx,Y+dy,q*(.12+x.R()*.14),0,TAU);x.fill()}};
+const rockArt=(x,X,Y,q,c)=>{const n=8,p=Array.from({length:n},(_,i)=>{const a=i/n*TAU+x.R()*.4,l=q*(.78+x.R()*.35);return[cos(a)*l,sin(a)*l*.88]}),path=(ox,oy,k)=>{x.beginPath();p.forEach(([a,b])=>x.lineTo(X+ox+a*k,Y+oy+b*k));x.closePath()};x.fillStyle='#07100a70';path(q*.35,q*.45,1.03);x.fill();x.fillStyle=mix(c,.62);path(0,0,1);x.fill();
+ p.forEach(([a,b],i)=>{const[d,e]=p[(i+1)%n],mx=(a+d)/2,my=(b+e)/2,l=hypot(mx,my);x.fillStyle=mix(c,.85+.5*-(mx*.63+my*.77)/l);x.beginPath();x.moveTo(X+a,Y+b);x.lineTo(X+d,Y+e);x.lineTo(X+d*.5-q*.08,Y+e*.5-q*.1);x.lineTo(X+a*.5-q*.08,Y+b*.5-q*.1);x.fill()});x.fillStyle=mix(c,1.16);path(-q*.08,-q*.1,.5);x.fill()};
+const isleArt=o=>paint('isle'+o.i,o.r*2.4,o.r*2.4,2.5,x=>{const R=x.R,r=o.r;for(let i=0;i<o.i*3;i++)R();const at=(k,j=.1)=>{const a=R()*TAU,l=R()**.5*r*k;return[cos(a)*l,sin(a)*l]},byY=l=>l.sort((a,b)=>a[1]-b[1]);
+ if(o.res==='wood'){const l=byY(Array.from({length:14+r/4|0},()=>at(.62)));for(const[a,b]of l)lump(x,a,b,r*(.1+R()*.05),['#3f5a24','#4b6a2a','#35502a','#5a6d2c'][R()*4|0]);for(let i=0;i<5;i++){const a=o.s+2+i*.16,X=cos(a)*r*.74,Y=sin(a)*r*.74;x.fillStyle='#0006';x.beginPath();x.arc(X+1,Y+1.4,3,0,TAU);x.fill();x.fillStyle='#c79a61';x.beginPath();x.arc(X,Y,2.8,0,TAU);x.fill();x.strokeStyle='#7a5530';x.lineWidth=.6;x.beginPath();x.arc(X,Y,1.4,0,TAU);x.stroke()}}
+ else if(o.res==='stone'){x.fillStyle='#8f887a';x.beginPath();for(let i=0;i<18;i++){const a=i/18*TAU,l=r*(.5+R()*.09);x.lineTo(cos(a)*l,sin(a)*l)}x.fill();const l=byY(Array.from({length:12+r/7|0},()=>at(.62)));for(const[a,b]of l)rockArt(x,a,b,r*(.07+R()*.13),['#9a968c','#8b8981','#a8a294'][R()*3|0])}
+ else if(o.res==='food'){x.save();x.rotate(o.s);const q=r*.4;[[-q,-q*.95],[q*.06,-q*.95],[-q,q*.08],[q*.06,q*.08]].forEach(([X,Y],n)=>{const w=q*.94,h=q*.87,c=['#c9a53a','#6f8f33','#8aa03c','#b98a34'][n];x.fillStyle='#4d3a22';x.fillRect(X,Y,w,h);const e=r*.034;for(let y=e*.5;y<h-e*.4;y+=e*1.3)for(let k=0;k<w-2;k+=2.4){x.fillStyle=mix(c,.7+R()*.65);x.beginPath();x.arc(X+k+1.6,Y+y+e*.4+(R()-.5),e*(.36+R()*.24),0,TAU);x.fill()}x.strokeStyle='#7b5b36';x.lineWidth=1.2;x.strokeRect(X,Y,w,h)});x.restore();for(let i=0;i<9;i++){const a=i/9*TAU+R()*.3,X=cos(a)*r*.7,Y=sin(a)*r*.7;lump(x,X,Y,r*.075,'#4f6f2b');for(let k=0;k<5;k++){x.fillStyle='#d8542a';x.beginPath();x.arc(X+(R()-.5)*r*.09,Y+(R()-.5)*r*.09,1.2,0,TAU);x.fill()}}}
+ else{const pool=(k,c)=>{x.fillStyle=c;x.beginPath();for(let i=0;i<=28;i++){const a=i/28*TAU,l=r*k*(1+.12*sin(a*3+o.s)+.06*sin(a*5));x.lineTo(cos(a)*l,sin(a)*l)}x.fill()};const run=(w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(cos(o.s+.5)*r*.5,sin(o.s+.5)*r*.5,cos(o.s)*r*1.02,sin(o.s)*r*1.02);x.stroke()};run(r*.13,'#6f6a55');pool(.42,'#6f6a55');run(r*.08,'#2f86a3');pool(.38,'#3f9ab4');pool(.31,'#1f7393');pool(.2,'#125a78');x.globalAlpha=.55;x.strokeStyle='#dff6ff';x.lineWidth=1;for(let i=0;i<9;i++){const[a,b]=at(.28);x.beginPath();x.moveTo(a-4,b);x.quadraticCurveTo(a,b-1.8,a+4,b);x.stroke()}x.globalAlpha=1;for(let i=0;i<11;i++){const a=i/11*TAU+R()*.3;if(abs(ad(a,o.s))<.35)continue;const l=r*(.44+R()*.05);R()<.55?rockArt(x,cos(a)*l,sin(a)*l,r*(.04+R()*.03),'#a19c90'):lump(x,cos(a)*l,sin(a)*l,r*.055,'#4b6a2a')}}});
+const campArt=l=>paint('camp'+l,120,90,3,x=>{const R=x.R;x.shadowColor='#02131b';x.shadowBlur=8;x.fillStyle='#02131b60';x.fillRect(-2,-5,60,17);x.shadowBlur=0;for(let i=0;i<58;i+=3){x.fillStyle=mix('#8b6b47',.75+R()*.5);x.fillRect(-4+i,-7+(R()-.5),2.7,14)}
+ const hut=(X,Y,w,h,c)=>{x.fillStyle='#0a0a0870';x.fillRect(X+3,Y+4,w,h);x.fillStyle=mix(c,1.12);x.fillRect(X,Y,w,h/2);x.fillStyle=mix(c,.72);x.fillRect(X,Y+h/2,w,h/2);x.strokeStyle='#0004';x.lineWidth=.5;x.beginPath();for(let i=2;i<w;i+=2.6){x.moveTo(X+i,Y);x.lineTo(X+i,Y+h)}x.stroke();x.strokeStyle='#ffe9c866';x.beginPath();x.moveTo(X,Y+h/2);x.lineTo(X+w,Y+h/2);x.stroke()};
+ hut(-34,-26,26,18,'#9a7b4a');if(l>1)hut(-34,8,26,20,'#a5532f');if(l>2)hut(-56,-10,20,20,'#8f7a55');for(const[a,b]of[[4,-4],[14,2],[22,-4]].slice(0,l)){x.fillStyle='#6b4a28';x.fillRect(a,b,6,6);x.strokeStyle='#2a1b10';x.strokeRect(a,b,6,6)}});
+function put2(o){g.save();g.translate(o.x,o.y);put(g,isleArt(o));const l=S.camps[o.i];if(l){const a=o.s+PI*.5;g.rotate(a);g.translate(o.r*.86,0);put(g,campArt(l));g.rotate(-a);const f=sin(time*5+o.s);g.strokeStyle='#2f1d10';g.lineWidth=2;g.beginPath();g.moveTo(0,0);g.lineTo(0,-26);g.stroke();g.fillStyle=GOODS[o.res].c;g.beginPath();g.moveTo(1,-26);g.quadraticCurveTo(8,-29+f,18,-25+f);g.lineTo(18,-15+f);g.quadraticCurveTo(8,-19+f,1,-15);g.fill()}g.restore()}
+function sign(o){const f=sin(time*5);g.strokeStyle='#2f1d10';g.lineWidth=3;g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x,o.y-40);g.stroke();g.fillStyle=o.den?'#14181b':'#a3262b';g.beginPath();g.moveTo(o.x+1,o.y-40);g.quadraticCurveTo(o.x+10,o.y-44+f*2,o.x+28,o.y-38+f*2);g.lineTo(o.x+28,o.y-23+f*2);g.quadraticCurveTo(o.x+10,o.y-28+f*2,o.x+1,o.y-24);g.fill();
  g.font='34px "Pirata One",serif';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#0a2028b0';g.lineWidth=5;g.strokeText(o.name,o.x,o.y-o.r-26);g.fillStyle='#fff';g.fillText(o.name,o.x,o.y-o.r-26)}
 function chart(c,full){const r=min(2,devicePixelRatio||1),n=c.clientWidth;if(!n)return;if(c.width!==Math.round(n*r))c.width=c.height=Math.round(n*r);const x=c.getContext('2d'),k=n/(HALF*2),P=v=>(v+HALF)*k;x.setTransform(r,0,0,r,0,0);x.fillStyle='#0a3a44';x.fillRect(0,0,n,n);x.drawImage(ex,0,0,n,n);
  for(const o of WORLD)if(known(o.x,o.y)){x.fillStyle='#f6e3a8';x.beginPath();x.arc(P(o.x),P(o.y),max(1.5,o.r*k*1.05),0,TAU);x.fill();x.fillStyle='#4aa356';x.beginPath();x.arc(P(o.x),P(o.y),o.r*k*.72,0,TAU);x.fill()}
  const tag=(t,X,Y,col)=>{if(!full)return;x.font='500 14px Rubik,sans-serif';x.textAlign=X<70?'left':X>n-70?'right':'center';x.lineJoin='round';x.strokeStyle='#06363f';x.lineWidth=4;x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y)},u=full?6:3;
  PORTS.forEach((p,i)=>{const X=P(p.x),Y=P(p.y),d=S.ports.includes(i);if(!d&&!S.heard.includes(i))return;x.fillStyle=d?'#fff':'#ffffff80';x.fillRect(X-u/2-1,Y-u/2-1,u+2,u+2);tag(d?p.name:p.name+' (uncharted)',X,Y-u-5,'#fff')});
+ for(const o of WORLD)if(o.res&&known(o.x,o.y)){const q=(full?4.5:2)+(S.camps[o.i]?full?2:1:0);x.fillStyle='#06363f';x.fillRect(P(o.x)-q-1,P(o.y)-q-1,q*2+2,q*2+2);x.fillStyle=GOODS[o.res].c;x.fillRect(P(o.x)-q,P(o.y)-q,q*2,q*2)}
+ for(const o of DENS)if(known(o.x,o.y)){const X=P(o.x),Y=P(o.y),q=full?6:3,dead=denDown(o);x.fillStyle=dead?'#8d9a9d':'#ff5a66';x.strokeStyle='#06363f';x.lineWidth=1.2;x.beginPath();x.moveTo(X-q*.6,Y+q);x.lineTo(X-q*.6,Y-q);x.lineTo(X+q,Y-q*.45);x.lineTo(X-q*.6,Y+q*.1);x.closePath();x.stroke();x.fill();tag(o.name+(dead?' (in ruins)':''),X,Y-q-6,'#fff')}
+ if(base){const X=P(base.x),Y=P(base.y),q=full?7:3.5;x.fillStyle='#ffd23f';x.strokeStyle='#06363f';x.lineWidth=1.5;x.beginPath();x.moveTo(X-q,Y+q);x.lineTo(X-q,Y-q*.2);x.lineTo(X,Y-q*1.2);x.lineTo(X+q,Y-q*.2);x.lineTo(X+q,Y+q);x.closePath();x.stroke();x.fill();tag(base.name,X,Y-q-7,'#ffd23f')}
  for(const b in LAIRS){const X=P(LAIRS[b].x),Y=P(LAIRS[b].y),dead=S.slain.includes(b);x.strokeStyle=dead?'#ffffff80':'#ff5a66';x.lineWidth=full?4:2;x.beginPath();x.moveTo(X-u,Y-u);x.lineTo(X+u,Y+u);x.moveTo(X+u,Y-u);x.lineTo(X-u,Y+u);x.stroke();tag(FOES[b].boss+(dead?' (sunk)':''),X,Y-u-6,'#fff')}
  x.strokeStyle='#ffd23f';x.lineWidth=full?3:1.5;for(const i of S.clues)if(!S.dug.includes(i)){const X=P(WORLD[i].x),Y=P(WORLD[i].y),q=full?5:2;x.beginPath();x.moveTo(X-q,Y-q);x.lineTo(X+q,Y+q);x.moveTo(X+q,Y-q);x.lineTo(X-q,Y+q);x.stroke()}
- if(!me)return;for(const s of ships)if(!s.me&&live(s)&&hypot(s.x-me.x,s.y-me.y)<me.view){x.fillStyle=hostile(s,me)?'#ff5a66':'#9cc7f5';x.beginPath();x.arc(P(s.x),P(s.y),full?4:2.2,0,TAU);x.fill()}
+ if(!me)return;x.strokeStyle='#e9fffb';x.lineWidth=full?2:1.2;for(const w of pools)if(w.seen){x.beginPath();x.arc(P(w.x),P(w.y),max(3,w.r*k),.6,TAU);x.stroke()}
+ for(const s of ships)if(!s.me&&live(s)&&hypot(s.x-me.x,s.y-me.y)<me.view){x.fillStyle=hostile(s,me)?'#ff5a66':'#9cc7f5';x.beginPath();x.arc(P(s.x),P(s.y),full?4:2.2,0,TAU);x.fill()}
  x.save();const rim=full?14:9;x.translate(clamp(P(me.x),rim,n-rim),clamp(P(me.y),rim,n-rim));x.rotate(me.a);x.scale(full?1.5:1,full?1.5:1);x.fillStyle='#ffd23f';x.strokeStyle='#06363f';x.lineWidth=1.5;x.beginPath();x.moveTo(8,0);x.lineTo(-5,-5);x.lineTo(-5,5);x.closePath();x.stroke();x.fill();x.restore()}
 let miniT=0;
-function hud(){const b=(i,v)=>$(i).firstElementChild.style.width=clamp(v,0,1)*100+'%',rd=e=>me.load.reduce((a,k,i)=>a+1-me.cd[e][i]*me.rate/GUNS[k].rel,0)/me.guns;b('hp',me.hp/me.max);$('hpt').textContent=`Hull ${Math.ceil(me.hp)} / ${me.max}`;b('sail',me.sail/3);$('sailt').textContent='Sails '+['furled','low','half','full'][me.sail];b('gp',rd(-1));b('gs',rd(1));
- $('bat').textContent=(harbour?harbour.name:waters(me.x,me.y).name)+(S.wanted?` · Wanted ${S.wanted}`:'');$('bat').style.background=S.wanted?'#d92b3a':'';$('dock').hidden=!harbour;if(harbour)$('dock').textContent=`Dock at ${harbour.name} (Enter)`;if(miniT--<0){miniT=1;chart($('mini'))}$('gold').textContent=loot+' gold aboard';$('warr').setAttribute('transform',`rotate(${wind*180/PI})`)}
+function hud(){const b=(i,v)=>$(i).firstElementChild.style.width=clamp(v,0,1)*100+'%',rd=e=>me.load.reduce((a,k,i)=>a+1-me.cd[e][i]*rateOf(me)/GUNS[k].rel,0)/me.guns;b('hp',me.hp/me.max);$('hpt').textContent=`Hull ${Math.ceil(me.hp)} / ${me.max}`;b('sail',(me.set??me.sail)/3);$('sailt').textContent='Sails '+['furled','low','half','full'][me.sail]+(abs((me.set??me.sail)-me.sail)>.05?'…':'');b('gp',rd(-1));b('gs',rd(1));
+ $('bat').textContent=(harbour?harbour.name:waters(me.x,me.y).name)+(S.wanted?` · Wanted ${S.wanted}`:'');$('bat').style.background=S.wanted?'#d92b3a':'';$('dock').hidden=!harbour;{{const q=S.tut===null?QUESTS.filter(q=>!q.side&&isOpen(q)).slice(0,max(1,2-S.q.jobs.length)):[],h=q.map(q=>`<div><b>${q.h}</b>${goal(q)>1?`${Math.floor(q.at())} / ${goal(q)}`:'In progress'}</div>`).join('')+(S.tut===null?S.q.jobs.map(j=>`<div><b>${j.h}</b>${j.k==='bring'?`${Math.floor(min(j.goal,S.hold[j.g]))} / ${j.goal} aboard`:`${j.n} / ${j.goal}`}</div>`).join(''):'');if($('track').dataset.h!==h){$('track').dataset.h=h;$('track').innerHTML=h}}{const a=$('alarm'),l=S.raidAt-S.clock,on=!!S.base&&S.tut===null&&(!!siege||S.warned&&l>0);a.hidden=!on;if(on){const T=max(0,Math.ceil(l)),t=siege?(siege.away?`${base.name} is under attack. Hurry home!`:`Defend ${base.name}! ${ships.filter(s=>s.raider&&live(s)).length} raiders left`):`Raiders reach ${base.name} in ${Math.floor(T/60)}:${String(T%60).padStart(2,'0')}`;if(a.firstElementChild.textContent!==t)a.firstElementChild.textContent=t;a.lastElementChild.hidden=!siege||siege.away;if(siege)a.lastElementChild.firstElementChild.style.width=clamp(siege.hp/siege.max,0,1)*100+'%'}}if(raid)anchor={o:raid.o};const w=!!anchor&&!harbour;$('work').hidden=!w;if(w){const o=anchor.o,l=S.camps[o.i]||0,den=o.den&&o.open&&!raid&&S.crew.length>0,c=o.den?(den?{}:null):o.site?FOUND:S.base&&l<3?CAMP[l]:null,b=$('act'),t=workText(),p=$('work').firstElementChild;if(p.textContent!==t)p.textContent=t;b.hidden=!c;if(c){const h=den?'Send the crew ashore (B)':`${o.site?'Found your base':l?'Enlarge the '+GOODS[o.res].camp:'Build a '+GOODS[o.res].camp} (B): ${Object.entries(c).map(([k,v])=>v+' '+k).join(', ')}`;if(b.textContent!==h)b.textContent=h;b.disabled=den?me.v>=45:!can(c)}}}
+ {const h=Object.entries(GOODS).map(([k,G])=>`<div><span><span class="dot" style="background:${G.c}"></span>${k==='water'?'Water':G.name}</span><b>${Math.floor(S.hold[k])}</b></div>`).join('')+`<div class="all"><span>Hold ${Math.floor(total(S.hold))} / ${ROOM[S.ship]}</span><span>Crew ${raid?raid.mine.length:S.crew.length} / ${CREW[S.ship]}</span></div>${fed()?'<div class="all">Well fed: faster reloading</div>':''}`;if($('goods').dataset.h!==h){$('goods').dataset.h=h;$('goods').innerHTML=h}}
+ if(harbour)$('dock').textContent=`Dock at ${harbour.name} (Enter)`;if(miniT--<0){miniT=1;chart($('mini'))}$('gold').textContent=loot+' gold aboard';if($('skyn').textContent!==SKIES[sky].name+' · Wind')$('skyn').textContent=SKIES[sky].name+' · Wind';$('warr').setAttribute('transform',`rotate(${wind*180/PI})`)}
 
 /* ---------- input ---------- */
 const trim=d=>{if(me&&mode==='play')me.sail=clamp(me.sail+d,0,3)};
 const HOLD={KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'fire',KeyQ:'q',KeyE:'e'};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='Escape'||e.code==='KeyP'){if(e.repeat)return;if(mode==='play')pause();else if(mode==='paused'||mode==='map')resume();return}
+ if(e.code==='KeyN'&&!e.repeat&&e.target.tagName!=='INPUT'){setTune(!tuneOn);if(mode==='play')say(tuneOn?'Music on':'Music off');return}
+ if(e.code==='KeyJ'&&!e.repeat){if(mode==='play')openLog();else if(mode==='map')resume();return}
  if(e.code==='KeyM'){if(e.repeat)return;if(mode==='play')openMap();else if(mode==='map')resume();return}
  if(mode!=='play')return;if(HOLD[e.code]){keys[HOLD[e.code]]=1;e.preventDefault()}
- if(e.code==='Enter'){e.preventDefault();return dock()}
+ if(e.code==='Enter'){e.preventDefault();return dock()}if(e.code==='KeyB'&&!e.repeat)return act();
  if(!e.repeat){if(e.code==='KeyW'||e.code==='ArrowUp')trim(1);if(e.code==='KeyS'||e.code==='ArrowDown')trim(-1);}
  if(/^Arrow/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{if(HOLD[e.code])keys[HOLD[e.code]]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 const calm=()=>{for(const k in keys)keys[k]=0};
 function pause(){if(mode!=='play')return;calm();mode='paused';$('paused').hidden=false;$('resume').focus()}
-function openMap(){if(mode!=='play')return;calm();mode='map';if(S.tut===8){S.taught=1;teach(99);persist();say('Good hunting, captain!')}$('map').hidden=false;$('hud').hidden=true;chart($('big'),1);$('shut').focus()}
+function openMap(){if(mode!=='play')return;calm();mode='map';if(S.tut===8){S.taught=1;teach(99);persist();say('Press J to see your quests')}$('map').hidden=false;$('hud').hidden=true;chart($('big'),1);$('shut').focus()}
 cv.addEventListener('click',e=>{if(mode!=='port')return;const v=portView(),x=(e.clientX-W/2)/v.z+v.x-me.x,y=(e.clientY-H/2)/v.z+v.y-me.y,u=x*cos(me.a)+y*sin(me.a),w=-x*sin(me.a)+y*cos(me.a);if(abs(u)<me.len*.5&&abs(w)<me.len*.45){look=null;tab='guns';slot=clamp(Math.floor((u/(me.len*.62)+.5)*S.load[S.ship].length),0,S.load[S.ship].length-1);port()}});
-$('mini').onclick=openMap;$('shut').onclick=()=>resume();$('dock').onclick=()=>dock();
-function resume(){mode='play';$('paused').hidden=$('map').hidden=true;$('hud').hidden=false;document.activeElement?.blur()}
+$('mini').onclick=openMap;$('shut').onclick=()=>resume();$('shutlog').onclick=()=>resume();$('quests').addEventListener('click',e=>{const b=e.target.closest('[data-drop]');if(b){S.q.jobs.splice(+b.dataset.drop,1);store();$('quests').innerHTML=questList()}});$('dock').onclick=()=>dock();$('act').onclick=()=>{act();$('act').blur()};
+function resume(){mode='play';$('paused').hidden=$('map').hidden=$('log').hidden=true;$('hud').hidden=false;document.activeElement?.blur()}
 $('pause').onclick=pause;$('resume').onclick=resume;$('retreat').onclick=()=>{if(live(me)){S.gold+=Math.floor(loot/2);S.hp=max(.4,me.hp/me.max)}S.sea=null;mode='port';persist();port('You limped back to harbour, throwing half the gold overboard to outrun them.')};
-addEventListener('resize',()=>mode==='map'&&chart($('big'),1));
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound: '+(muted?'off':'on')};
+addEventListener('resize',()=>mode==='map'&&!$('map').hidden&&chart($('big'),1));
+const setTune=v=>{tuneOn=v;$('tune').textContent='Music: '+(v?'on':'off');try{localStorage.setItem(KEY+'-music',v?'on':'off')}catch{}};setTune(tuneOn);$('tune').onclick=()=>setTune(!tuneOn);
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound effects: '+(muted?'off':'on')};
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(me)persist()}});
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
 const played=()=>S.kills>0||S.gold>0||S.ports.length>1||S.own.length>1||!!S.sea;
 $('start').onclick=()=>{if(!S.taught&&S.tut===null)S.tut=0;/* first time here, or never finished the tutorial */return S.sea||!played()?setSail():port('Welcome back, captain.')};
-$('tskip').onclick=()=>{S.taught=1;teach(99);persist();say('Good hunting, captain!')};
+$('tskip').onclick=()=>{S.taught=1;teach(99);persist();say('Press J to see your quests')};
 $('learn').onclick=()=>{S.tut=0;S.sea?setSail():(S.hp=max(S.hp,.4),setSail())};
-$('fresh').onclick=()=>{const b=$('fresh');if(b.dataset.sure){S=blank();S.tut=0;loadMap();store();setSail()}else{b.dataset.sure=1;b.textContent='Erase my save and start over'}};
+$('fresh').onclick=()=>{const b=$('fresh');if(b.dataset.sure){S=blank();S.tut=0;loadBase();loadMap();store();setSail()}else{b.dataset.sure=1;b.textContent='Erase my save and start over'}};
+
+/* ---------- version: stamped by release.sh, and checked against GitHub on the live site so every push counts ---------- */
+{const show=(n,d)=>document.querySelectorAll('.ver').forEach(e=>e.textContent=`Version ${n} (${new Date(d+'T12:00').toLocaleDateString('en-CA',{day:'numeric',month:'short',year:'numeric'})})`),[n,d]=document.querySelector('meta[name=version]').content.split(' ');show(n,d);
+ if(location.hostname.endsWith('.github.io'))fetch(`https://api.github.com/repos/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}/commits?per_page=1`).then(async q=>{if(!q.ok)return;const c=+(/[?&]page=(\d+)>; rel="last"/.exec(q.headers.get('link')||'')||[0,1])[1],j=await q.json();if(c>=+n.split('.')[1])show('1.'+c,j[0].commit.committer.date.slice(0,10))}).catch(()=>{})}
 
 /* ---------- loop ---------- */
 let last=0;
@@ -720,14 +991,14 @@ function frame(t){requestAnimationFrame(frame);const dt=min(.05,(t-last)/1000||0
  else if(mode==='title'){const l=ships.filter(live),n=l.length||1;const tx=l.reduce((a,s)=>a+s.x,0)/n-(W>700?W*.17/Z:0),ty=l.reduce((a,s)=>a+s.y,0)/n;cam.x+=(tx-cam.x)*min(1,dt*1.5);cam.y+=(ty-cam.y)*min(1,dt*1.5)}
  else if(mode==='port'&&me)time+=dt;
  draw()}
-function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.own))S={...blank(),...migrate(v)}}catch{}
- loadMap();
+function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.own)){S={...blank(),...migrate(v)};if(!Array.isArray(v.crew))S.crew=Array.from({length:CREW[S.ship]},()=>sailor(3));if(S.relics.includes('magpie')){S.relics=S.relics.filter(k=>k!=='magpie');S.gold+=250}}}catch{}
+ loadBase();loadMap();
  if(played()){$('start').textContent='Continue';$('fresh').hidden=$('learn').hidden=false}
  attract();if(d?.S&&d.at&&d.at!=='title'){if(S.sea){setSail();pause()}else port('The game was updated while you were in port.')}requestAnimationFrame(frame)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach};
+window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band}};
 }
 </script>
 </body>
