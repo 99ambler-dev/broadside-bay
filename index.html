@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.10 2026-12-23">
+<meta name="version" content="1.11 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Hire sailors with their own skills. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@ button:disabled{cursor:default;opacity:.5}
   <div id="tut" hidden><div id="tpip"></div><b id="th"></b><p id="tt" aria-live="polite"></p><button id="tskip">Skip tutorial</button></div>
   <div id="alarm" hidden><span></span><div><i></i></div></div>
   <div id="msg" role="status"></div>
-  <div id="keys"><b>A D</b>steer<b>W S</b>sails<b>Space</b>fire<b>Q E</b>pick a side<b>M</b>map<b>J</b>quests<b>N</b>music</div>
+  <div id="keys"><b>A D</b>steer<b>W S</b>sails<b>Space</b>fire<b>Q E</b>pick a side<b>M</b>map<b>Wheel</b>zoom<b>J</b>quests<b>N</b>music</div>
   <button id="dock" hidden></button>
   <div id="work" hidden><p></p><button id="act"></button></div>
 
@@ -146,7 +146,7 @@ button:disabled{cursor:default;opacity:.5}
   <p>Enemy strongholds are guarded by cannon towers. Destroy the towers, stop beside the island and press B to land your crew. Hold Space to give them covering fire. Raiders will come for your base too: watch for the warning.</p>
   <p>Your crew runs the ship. Hire sailors in port: gunners reload faster, helmsmen turn faster, riggers set and furl the sails faster, and fighters win landings.</p>
   <p>Watch the weather. Storms blow you along but swing the wind, shorten your sight and can strike you with lightning, fog hides ships from each other, and calm days are slow. Whirlpools drag ships in and tear them apart: leave at full sail, or lure enemies close.</p>
-  <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and some patch your hull, but they go under after 15 seconds. Hugging the shore grinds your hull away.</p>
+  <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and some patch your hull, but they go under after 20 seconds. Hugging the shore grinds your hull away.</p>
   <p>Sunk ships stay afloat as burning wrecks for 30 seconds. Hitting one costs about a third of your hull. Ramming hurts both ships equally. An armoured bow cuts your damage from both if you hit bow first.</p>
   </details>
   <span class="ver"></span></div></section>
@@ -190,7 +190,7 @@ const FOES={
 FOES.hulk={ship:0,hp:34,load:['std'],gold:45,dmg:0};
 const SIDES={corsair:{flag:'#222233'},crown:{sail:'#5b93d6',flag:'#1f4e9c',hull:'#3d4a63',name:'Crown'},merchant:{sail:'#cfe6a0',flag:'#2f7d4a',hull:'#7a5a35'}};
 /* ---------- the world: change these to redraw the map ---------- */
-const HALF=5000,VIEW=600,CELL=125,GRID=HALF*2/CELL;
+const SPREAD=1.6 /* how far apart the islands lie; 1 is the original map */,HALF=5000*SPREAD,VIEW=760 /* clear sight; the longest shot carries about 650 */,CELL=125*SPREAD,GRID=HALF*2/CELL;
 const PORTS=[["Gull's Rest",-3600,3400],['Saltmarrow',-3900,300],['Port Ember',-900,3900],['Halfmoon Quay',-1500,1000],['Kestrel Harbour',2300,3000],["Drift's End",-2300,-3400],['Blackwater',1500,-2600],['Stormhold',4000,-300]].map(([name,x,y],i)=>({name,x,y,r:150,s:i*1.7,da:[-.6,.5,-1.9,2.6,3.6,.4,1.2,2.8][i],port:1}));
 const LAIRS={widow:{x:500,y:400,with:[]},king:{x:3700,y:-3700,with:['frigate']}};
 /* what sails where: danger runs from 0 at home to 1 in the far corner */
@@ -213,11 +213,11 @@ const fine=()=>[0,30,75,135,210,300][S.wanted]; /* bribe: small crimes are cheap
 /* 1 means a full crew of average hands; an empty deck drops to .65, masters reach about 1.23 */
 const skill=k=>.65+.35*S.crew.reduce((a,c)=>a+c[k],0)/(CREW[S.ship]*3);
 const has=k=>S.relics.includes(k);
-const danger=(x,y)=>hypot(x-PORTS[0].x,y-PORTS[0].y)/10500,waters=(x,y)=>WATERS.find(w=>danger(x,y)<w.to);
+const danger=(x,y)=>hypot(x-PORTS[0].x,y-PORTS[0].y)/(10500*SPREAD),waters=(x,y)=>WATERS.find(w=>danger(x,y)<w.to);
 const WORLD=(()=>{let q=20261;const R=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},l=[...PORTS];
  const palms=(r,n)=>Array.from({length:n},()=>{const a=R()*TAU,d=R()*r*.55;return[cos(a)*d,sin(a)*d,.8+R()*.45]});PORTS.forEach(p=>p.palms=palms(p.r*.8,4));
- for(let t=0;t<4000&&l.length<100;t++){const r=60+R()**2*200,x=(R()*2-1)*(HALF-350),y=(R()*2-1)*(HALF-350);
-  if(l.some(o=>hypot(o.x-x,o.y-y)<o.r+r+(o.port?420:200))||Object.values(LAIRS).some(o=>hypot(o.x-x,o.y-y)<r+350))continue;l.push({x,y,r,s:R()*9,palms:palms(r,3+r/22|0)})}l.forEach((o,i)=>{if(!o.port&&i%4===1)o.tr=1});return l})();
+ for(let t=0;t<4000&&l.length<100;t++){const r=60+R()**2*200,x=(R()*2-1)*4650,y=(R()*2-1)*4650;
+  if(l.some(o=>hypot(o.x-x,o.y-y)<o.r+r+(o.port?420:200))||Object.values(LAIRS).some(o=>hypot(o.x-x,o.y-y)<r+350))continue;l.push({x,y,r,s:R()*9,palms:palms(r,3+r/22|0)})}l.forEach((o,i)=>{if(!o.port&&i%4===1)o.tr=1});for(const o of[...l,...Object.values(LAIRS)]){o.x*=SPREAD;o.y*=SPREAD}return l})();
 /* ---------- goods, base and camps: change these to rebalance building ---------- */
 const GOODS={wood:{name:'Wood',c:'#b57a3c',price:2,isle:'Timber island',camp:'lumber camp'},stone:{name:'Stone',c:'#c3c9cb',price:3,isle:'Quarry island',camp:'quarry'},food:{name:'Food',c:'#e8b93c',price:3,isle:'Farm island',camp:'farm'},water:{name:'Fresh water',c:'#6cc4f2',price:2,isle:'Spring island',camp:'well'}};
 const ROOM=[50,90,160],WILD=40,REGROW=5,GATHER=3; /* cargo room by ship; goods on a wild island; seconds per unit regrown; units gathered a second */
@@ -236,7 +236,7 @@ WORLD.forEach(o=>{if(!o.port&&!o.tr&&!o.res)o.site=1});
 const PURSE=60; /* a new captain has no crew and enough gold for the two hands a sloop needs */
 const CREW=[6,10,16],NEED=[2,4,7],LANDING=60,REBUILD=480; /* berths by ship; fewest hands that can sail it; seconds ashore; seconds until a beaten stronghold is back */
 const GRIT=[0,4,5,5,6,7,7,8,8] /* defenders' toughness by level */,DEFENDERS=[0,6,8,11,14,18,21,24,27],PLUNDER=[0,250,500,850,1250,1700,2100,2500,2900];
-{const l=WORLD.filter(o=>o.site),d=o=>danger(o.x,o.y);[.27,.42,.56,.72,.9].forEach((t,i)=>{const o=l.filter(o=>o.site&&!PORTS.some(p=>hypot(p.x-o.x,p.y-o.y)<900)).sort((a,b)=>abs(d(a)-t)-abs(d(b)-t))[0];delete o.site;o.den=i+1;o.name=['Gallows Rock','Blackjaw Den','Skullwater','Serpent Nest','Dreadhold'][i];o.da=o.s})}
+{const l=WORLD.filter(o=>o.site),d=o=>danger(o.x,o.y);[.27,.42,.56,.72,.9].forEach((t,i)=>{const o=l.filter(o=>o.site&&!PORTS.some(p=>hypot(p.x-o.x,p.y-o.y)<900*SPREAD)).sort((a,b)=>abs(d(a)-t)-abs(d(b)-t))[0];delete o.site;o.den=i+1;o.name=['Gallows Rock','Blackjaw Den','Skullwater','Serpent Nest','Dreadhold'][i];o.da=o.s})}
 /* sailors: four skills from 1 to 5. A full crew of 3s runs a ship at its listed figures */
 const SKILLS={gun:['Gunnery','reloading'],helm:['Helm','turning'],rig:['Rigging','setting and furling sails'],fight:['Fighting','landings']};
 const NAMES='Abel Ada Amos Bess Boone Bram Cato Cora Dirk Dora Edda Eli Esme Finn Flora Gil Greta Hal Hester Ida Ike Jem Joan Jory Kit Lars Lena Luz Mabel Moss Nell Ned Oona Otto Pip Quill Rafe Rosa Ruth Saul Silas Tess Tom Una Vic Wren Yara Zeke'.split(' '),BYNAMES='Barnacle Blunt Brine Cask Cinder Cobb Crane Drake Fathom Flint Gale Gull Hook Keel Lantern Marlin Mast Pike Reef Rook Rust Salt Shanty Squall Stern Swift Tar Tide Vane Wick'.split(' ');
@@ -244,11 +244,11 @@ const pick=l=>l[random()*l.length|0],sailor=(q=2.5)=>{const k=()=>clamp(Math.rou
 const wage=(c,cut=1)=>Math.round((8+(c.gun+c.helm+c.rig+c.fight-4)**1.6*1.6)*cut);
 const DENS=WORLD.filter(o=>o.den);
 const SHOAL=26,GRIND=.04; /* how near land is too near, and the share of hull lost each second there */
-const RANGE=400,ARENA=1250,LOOT=15 /* seconds before loot from a sunk ship goes under */,SINK=30 /* seconds a wreck stays afloat */,WRECK=.35 /* share of max hull lost by hitting one */;
+const RANGE=400,ARENA=1250,LOOT=20 /* seconds before loot from a sunk ship goes under */,SINK=30 /* seconds a wreck stays afloat */,WRECK=.35 /* share of max hull lost by hitting one */;
 const upCost=(u,l)=>Math.round(u.cost*1.7**l/5)*5 /* first level costs u.cost, each next one 70% more */,upMax=u=>5;
 
 /* ---------- save ---------- */
-const KEY='broadside-bay-1',blank=()=>({v:3,gold:PURSE,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,hold:{wood:0,stone:0,food:0,water:0},crew:[],hands:[],dens:{},raidAt:0,warned:0,base:null,camps:{},nat:{},clock:0,hint:[],wanted:0,q:{done:[],jobs:[],stat:{}},offers:[],dug:[],clues:[],relics:[],tut:null,taught:0,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
+const KEY='broadside-bay-1',blank=()=>({v:3,wide:SPREAD,gold:PURSE,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,hold:{wood:0,stone:0,food:0,water:0},crew:[],hands:[],dens:{},raidAt:0,warned:0,base:null,camps:{},nat:{},clock:0,hint:[],wanted:0,q:{done:[],jobs:[],stat:{}},offers:[],dug:[],clues:[],relics:[],tut:null,taught:0,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
 /* first version had four ships and a chain shot upgrade: convert those saves and refund what is gone */
 function migrate(v){if(v.v===3)return v;if(v.v===2){const b=v.battle||0;v={...v,v:3,slain:[...(b>=5?['widow']:[]),...(b>=10?['king']:[])]};delete v.battle;return v}const o=v.own;v={...v,v:2,gold:v.gold+(o.includes(2)?1100:0)+(v.up?.chain?220:0),own:[...new Set(o.map(i=>[0,1,1,2][i]))],ship:[0,1,1,2][v.ship]||0,up:{...v.up}};delete v.up.chain;return migrate(v)}
 let S=blank(),muted=false;
@@ -372,7 +372,7 @@ function weather(dt){if((skyT-=dt)<=0){skyT=rnd(70,150);const l=Object.keys(SKIE
 /* a bolt hits the sea, or a mast: 1 in 4 goes for you, 1 in 4 for another ship in sight */
 let bolts=[];
 function strike(){const q=random(),l=ships.filter(s=>!s.me&&!s.tower&&live(s)&&hypot(s.x-me.x,s.y-me.y)<me.view),s=q<.25&&live(me)&&!harbour?me:q<.5&&l.length?pick(l):null,x=s?s.x:me.x+rnd(-.8,.8)*me.view,y=s?s.y:me.y+rnd(-.6,.6)*me.view,pts=[];
- let X=x+rnd(-170,170);for(let i=0;i<=14;i++){const u=i/14;pts.push([X+(x-X)*u+(i&&i<14?rnd(-26,26):0),y-680*(1-u)])}bolts.push({pts,t:.34,x,y,twig:4+random()*6|0});
+ let X=x+rnd(-170,170);for(let i=0;i<=14;i++){const u=i/14;pts.push([X+(x-X)*u+(i&&i<14?rnd(-26,26):0),y-1150*(1-u)])}bolts.push({pts,t:.34,x,y,twig:4+random()*6|0});
  if(s){hurt(s,s.max*rnd(.06,.1));s.rig=max(.1,s.rig-.25);for(let j=0;j<14;j++)bits.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:rnd(-90,90),vy:rnd(-90,90),t:rnd(.3,.8),m:.8,r:rnd(1,2.4),c:'#ffb21f',g:0});splinters(x,y,12,'#c98d55');if(s.me)say('Lightning strikes your mast!');boom(900,1.1,.6,s)}
  else{for(let j=0;j<9;j++)bits.push({x,y,vx:rnd(-50,50),vy:rnd(-50,50),t:.8,m:.8,r:rnd(4,8),c:'#e9fffb',g:12});bits.push({x,y,vx:0,vy:0,t:.9,m:.9,r:5,c:'#e9fffb',g:60,ring:1})}setTimeout(()=>boom(130,2.6,.5),s?60:rnd(250,1500))}
 /* ---------- whirlpools: they drag ships round and in; the eye tears hulls apart ---------- */
@@ -388,7 +388,7 @@ function think(s,dt){if(s.hulk){s.sail=0;return 0}let o,want=s.a;
  if(!me||s.me)o=nearest(s);
  else{const safe=portNear(me.x,me.y,330);o=nearest(s,(o,q)=>o.me?q<(s.mad||(s.angry||0)>time?950:560)*min(1,air.sight+.1)&&((s.angry||0)>time||!safe):!s.boss&&q<(s.mad?800:520));s.mad=!!o}
  if(s.raider&&siege&&!((s.angry||0)>time&&hypot(me.x-s.x,me.y-s.y)<700||hypot(me.x-s.x,me.y-s.y)<360)){/* bombard the base */const q=hypot(base.x-s.x,base.y-s.y),b=Math.atan2(base.y-s.y,base.x-s.x);want=q<base.r+280?b+(ad(s.a,b)<0?-1.5:1.5):b;s.sail=q<base.r+400?2:3;if(q<base.r+360&&(s.rc-=dt)<=0){s.rc=3;volley(s,s.x,s.y,base.x,base.y,2+s.ship)}}
- else if(s.fac==='merchant'){/* sail from port to port, run from trouble */s.sail=3;if(!s.to||hypot(s.to.x-s.x,s.to.y-s.y)<s.to.r+260)s.to=PORTS.filter(p=>p!==s.to&&hypot(p.x-s.x,p.y-s.y)<6500)[random()*4|0]||PORTS[random()*8|0];
+ else if(s.fac==='merchant'){/* sail from port to port, run from trouble */s.sail=3;if(!s.to||hypot(s.to.x-s.x,s.to.y-s.y)<s.to.r+260)s.to=PORTS.filter(p=>p!==s.to&&hypot(p.x-s.x,p.y-s.y)<6500*SPREAD)[random()*4|0]||PORTS[random()*8|0];
   want=Math.atan2(s.to.y-s.y,s.to.x-s.x);if(o&&hypot(o.x-s.x,o.y-s.y)<480)want=Math.atan2(s.y-o.y,s.x-o.x);if(!o)s.sail=2;
   if(o)for(const side of[-1,1])if(abs(aimOff(s,o,side))<.3)fire(s,side)}
  else if(!o){/* patrol */const h=s.lair||s;if(!s.wp||s.wpT<time||hypot(s.wp.x-s.x,s.wp.y-s.y)<140){s.wp={x:clamp(h.x+rnd(-900,900)*(s.lair?.4:1),-HALF+300,HALF-300),y:clamp(h.y+rnd(-900,900)*(s.lair?.4:1),-HALF+300,HALF-300)};s.wpT=time+25}
@@ -540,7 +540,7 @@ function questTick(){let hit=0;for(const q of QUESTS)if(isOpen(q)&&q.at()>=goal(
 function newJobs(){const p=place();S.offers=[];if(p.home)return;const D=danger(p.x,p.y),others=S.ports.filter(i=>i!==S.at),dens=DENS.filter(o=>!denDown(o)&&(S.hint.includes('d'+o.i)||o.den<=1+D*5));
  const kinds=['hunt',others.length?'bring':'hunt',dens.length?(random()<.5?'towers':'raid'):'hunt'];
  for(const k of kinds){if(k==='hunt'){const n=2+(random()*3|0);S.offers.push({k:'corsair',n:0,goal:n,h:`Sink ${n} corsair ships`,t:'Anywhere on the map.',pay:Math.round(n*(45+D*150)/5)*5})}
-  else if(k==='bring'){const to=pick(others),g=pick(Object.keys(GOODS)),n=min(ROOM[S.ship],15+(random()*4|0)*5),q=PORTS[to];S.offers.push({k:'bring',g,to,n:0,goal:n,h:`Bring ${n} ${g==='water'?'fresh water':g} to ${q.name}`,t:'Gather it, take it from your base, or buy it.',pay:Math.round((n*GOODS[g].price*2.6+hypot(q.x-p.x,q.y-p.y)/28)/5)*5})}
+  else if(k==='bring'){const to=pick(others),g=pick(Object.keys(GOODS)),n=min(ROOM[S.ship],15+(random()*4|0)*5),q=PORTS[to];S.offers.push({k:'bring',g,to,n:0,goal:n,h:`Bring ${n} ${g==='water'?'fresh water':g} to ${q.name}`,t:'Gather it, take it from your base, or buy it.',pay:Math.round((n*GOODS[g].price*2.6+hypot(q.x-p.x,q.y-p.y)/40)/5)*5})}
   else{const o=pick(dens),L=denLevel(o);k==='towers'?S.offers.push({k:'tower'+o.i,n:0,goal:3,h:`Destroy 3 towers at ${o.name}`,t:`A level ${L} stronghold.`,pay:110*L+40}):S.offers.push({k:'raid'+o.i,n:0,goal:1,h:`Plunder ${o.name}`,t:`A level ${L} stronghold. You keep the loot as well.`,pay:180*L+70})}}}
 const partList=l=>l.map(([n,h,w])=>`<div class="part${h>=w?' met':''}"><span>${n}</span><span>${Math.floor(h)} / ${w}</span></div>`).join(''),jobParts=j=>partList([[j.k==='bring'?GOODS[j.g].name+' aboard':j.k==='corsair'?'Corsairs sunk':j.k.startsWith('tower')?'Towers destroyed':'Plundered',j.k==='bring'?S.hold[j.g]:j.n,j.goal]]);
 function questList(){const row=(q,won)=>`<div class="item${won?' won':''}"><div><h3>${q.h}</h3><p>${q.t}</p>${partList(q.parts())}<p>Reward: ${payText(q.pay)}</p></div></div>`,open=QUESTS.filter(isOpen);
@@ -587,7 +587,7 @@ const LESSONS=[
  {h:'Collect loot',t:()=>`Sail over the floating crates. Gold is aboard now, but only safe once you dock. White crates patch your hull.`,go(){const p=clearing(330);for(let i=0;i<3;i++)crates.push({x:p.x+cos(i*2.1)*34,y:p.y+sin(i*2.1)*34,g:20,heal:i===0,t:900,p:i*2,lesson:1});tutN=3},ok(){const l=crates.filter(c=>c.lesson);tutAt=l[0]||null;return!l.length}},
  {h:'Fire a broadside',t:()=>`Cannons fire from your sides, not the front. Bring the old hulk into a pale arc beside you, then hold ${key('Space')}.`,go(){const p=clearing(460),f=foe('hulk');Object.assign(f,p,{a:rnd(0,TAU),lesson:'hulk',hulk:1,trade:'Old hulk',key:'hulk',sail:0});f.max=48;ships.push(f)},ok(){const f=ships.find(s=>s.lesson==='hulk');if(!f)this.go();tutAt=f&&live(f)?f:null;return!!f&&!live(f)}},
  {h:'Win a real fight',t:()=>`A corsair sloop! Keep it at your side and keep moving. Shots through its bow or stern do 60% more damage. Steer clear of the wreck afterwards.`,go(){const p=clearing(780);add(['sloop'],p.x,p.y);const f=ships[ships.length-1];f.lesson='foe';f.hp=f.max=40;f.angry=time+60},ok(){const f=ships.find(s=>s.lesson==='foe');if(!f)this.go();else{if(live(f))f.angry=time+5;tutAt=live(f)?f:null}return!!f&&!live(f)}},
- {h:'Return to port',t:()=>`Grab the crates before they sink (you have 15 seconds), then follow the gold arrow. Inside the dashed ring, press ${key('Enter')}. Enemies leave you alone near a harbour.`,go(){},ok(){tutAt=S.ports.map(i=>PORTS[i]).sort((a,b)=>hypot(a.x-me.x,a.y-me.y)-hypot(b.x-me.x,b.y-me.y))[0];return false}},
+ {h:'Return to port',t:()=>`Grab the crates before they sink (you have 20 seconds), then follow the gold arrow. Inside the dashed ring, press ${key('Enter')}. Enemies leave you alone near a harbour.`,go(){},ok(){tutAt=S.ports.map(i=>PORTS[i]).sort((a,b)=>hypot(a.x-me.x,a.y-me.y)-hypot(b.x-me.x,b.y-me.y))[0];return false}},
  {h:'Spend your gold',port:1,t:()=>`Your gold is safe now. Repair your hull first, then open Upgrades and buy something: Heavier shot or Hull plating are good first picks. When you are ready, press Set sail.`,go(){},ok:()=>false},
  {h:'Read the map',t:()=>`Press ${key('M')} to see where you have been. Red X marks are bosses, so stay away until you are stronger. Red X marks on beaches are treasure: stop beside one to dig.`,go(){},ok:()=>false}];
 const lesson=()=>S.tut===null?null:LESSONS[S.tut];
@@ -668,7 +668,7 @@ const NS=256,noiseData=(()=>{let q=7;const R=()=>{q=q*16807%2147483647;return q/
 let seaDraw=null;
 (()=>{const c=$('sea'),G=c.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!G)return;
  const fs=`#version 300 es
-precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd;uniform float z,t,st;uniform vec4 I[16],Q[3];uniform int n;out vec4 o;
+precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd;uniform float z,t,st;uniform vec4 I[24],Q[3];uniform int n;out vec4 o;
 vec4 nz(vec2 p){return texture(N,p);}
 void main(){
  vec2 p=cam+vec2(gl_FragCoord.x-res.x*.5,res.y*.5-gl_FragCoord.y)/z;
@@ -725,10 +725,10 @@ void main(){
  try{const P=G.createProgram();G.attachShader(P,sh(G.VERTEX_SHADER,`#version 300 es
 void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`));G.attachShader(P,sh(G.FRAGMENT_SHADER,fs));G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS))throw G.getProgramInfoLog(P);G.useProgram(P);
   G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,NS,NS,0,G.RGBA,G.UNSIGNED_BYTE,noiseData);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
-  const u=n=>G.getUniformLocation(P,n),U={cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),st:u('st'),I:u('I'),Q:u('Q'),n:u('n')},I=new Float32Array(64),PW=new Float32Array(12);let q=1.25,slow=0,prev=0,N=0;
+  const u=n=>G.getUniformLocation(P,n),U={cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),st:u('st'),I:u('I'),Q:u('Q'),n:u('n')},I=new Float32Array(96),PW=new Float32Array(12);let q=1.25,slow=0,prev=0,N=0;
   seaDraw=(z,near)=>{const now=performance.now(),d=now-prev;prev=now;if(d<200){slow+=d;if(++N===45){if(slow/N>22&&q>.4)q*=.75;slow=N=0}}/* drop water resolution on slow devices */
    const k=min(D,q),w=Math.round(W*k),h=Math.round(H*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}G.viewport(0,0,w,h);
-   const l=near.slice(0,16);l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+(o.port||o.home||o.den?100:0)],i*4));G.uniform4fv(U.I,I);PW.fill(0);if(me)pools.slice(0,3).forEach((w,i)=>PW.set([w.x,w.y,w.r,w.k],i*4));G.uniform4fv(U.Q,PW);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.uniform1f(U.st,me?air.storm:0);G.drawArrays(G.TRIANGLES,0,3)};
+   const l=near.length>24?[...near].sort((a,b)=>hypot(a.x-cam.x,a.y-cam.y)-hypot(b.x-cam.x,b.y-cam.y)).slice(0,24):near;l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+(o.port||o.home||o.den?100:0)],i*4));G.uniform4fv(U.I,I);PW.fill(0);if(me)pools.slice(0,3).forEach((w,i)=>PW.set([w.x,w.y,w.r,w.k],i*4));G.uniform4fv(U.Q,PW);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.uniform1f(U.st,me?air.storm:0);G.drawArrays(G.TRIANGLES,0,3)};
   c.addEventListener('webglcontextlost',()=>{seaDraw=null;c.style.display='none'})
  }catch(e){console.warn('Water shader unavailable, using simple water.',e);seaDraw=null;c.style.display='none'}})();
 
@@ -831,10 +831,15 @@ const crateArt=k=>paint('crate'+k,24,24,5,x=>{x.shadowColor='#02131b';x.shadowBl
  if(k){x.fillStyle='#a3262b';x.fillRect(-1.6,-5.4,3.2,10.8);x.fillRect(-5.4,-1.6,10.8,3.2)}else{x.strokeStyle='#5a3a1e';x.lineWidth=1.8;x.strokeRect(-7,-7,14,14);x.beginPath();x.moveTo(-6.5,6.5);x.lineTo(6.5,-6.5);x.stroke();for(let i=0;i<9;i++){const X=(x.R()-.5)*8,Y=(x.R()-.5)*8;x.fillStyle='#7a5510';x.beginPath();x.arc(X+.4,Y+.5,1.7,0,TAU);x.fill();x.fillStyle=mix('#e8b93c',.8+x.R()*.4);x.beginPath();x.arc(X,Y,1.6,0,TAU);x.fill()}}
  const G=x.createLinearGradient(-8,-8,8,8);G.addColorStop(0,'#fff4');G.addColorStop(1,'#0006');x.fillStyle=G;x.fillRect(-8,-8,16,16)});
 function blob(o,k,c){g.fillStyle=c;g.beginPath();for(let i=0;i<=26;i++){const a=i/26*TAU,r=o.r*k*(1+.07*sin(a*3+o.s)+.05*sin(a*5+o.s*2));g.lineTo(o.x+cos(a)*r,o.y+sin(a)*r)}g.fill()}
+/* mouse wheel zoom: right out shows everything in clear sight, past the reach of any cannon */
+let zoom=1,zoomTo=1;try{zoom=zoomTo=+localStorage.getItem(KEY+'-zoom')||1}catch{}
+function seaZoom(){const b=max(.45,Z*.82),lo=min(1,min(W,H)/2/(me.sight+50)/b);zoomTo=clamp(zoomTo,lo,1.5);zoom+=(zoomTo-zoom)*.18;return b*zoom}
+const wheel=k=>{if(mode!=='play')return;zoomTo*=k;try{localStorage.setItem(KEY+'-zoom',clamp(zoomTo,.2,1.5).toFixed(3))}catch{}};
+addEventListener('wheel',e=>{if(mode!=='play'||e.ctrlKey)return;e.preventDefault();wheel(Math.exp(-clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0013))},{passive:false});
 function draw(){
  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);if(!seaDraw){g.fillStyle='#14697c';g.fillRect(0,0,W,H)}
  const berthed=mode==='port'&&portView();if(berthed){cam.x=berthed.x;cam.y=berthed.y}
- const z=berthed?berthed.z:mode==='title'?Z*1.15:max(.45,Z*.82),V=me?me.view:1e9,far=o=>me?hypot(o.x-me.x,o.y-me.y):0;g.translate(W/2,H/2);g.scale(z,z);g.translate(-cam.x,-cam.y);
+ const z=berthed?berthed.z:mode==='title'?Z*1.15:seaZoom(),V=me?me.view:1e9,far=o=>me?hypot(o.x-me.x,o.y-me.y):0;g.translate(W/2,H/2);g.scale(z,z);g.translate(-cam.x,-cam.y);
  const hw=W/2/z,hh=H/2/z,x0=cam.x-hw,y0=cam.y-hh;
  const near=isles.filter(o=>abs(o.x-cam.x)<hw+o.r*1.3+170&&abs(o.y-cam.y)<hh+o.r*1.3+170);
  if(seaDraw)seaDraw(z,near);else for(const w of pools){g.strokeStyle='#dff2f1';g.lineWidth=3;for(let i=1;i<6;i++){g.globalAlpha=w.k*(.7-i*.1);g.beginPath();g.arc(w.x,w.y,w.r*i/6,time*(7-i)*.5,time*(7-i)*.5+4.2);g.stroke()}g.globalAlpha=1}
@@ -847,11 +852,11 @@ function draw(){
  if(!berthed)for(const o of near)if(o.port||o.home)pier(o);
  for(const o of near){if(!seaDraw){blob(o,.98,'#cdb27f');blob(o,.7,'#5b7a3a');blob({...o,s:o.s+1},.48,'#3f6230')}if(o.port||o.home||o.den)town(o);else if(o.res)put2(o);
   if(!o.home&&!o.den&&o.res!=='wood'&&o.res!=='stone')for(const[a,b,k]of o.palms)palmTree(o.x+a,o.y+b,k*.85,a);if(o.tr&&far(o)<V+o.r&&!S.dug.includes(WORLD.indexOf(o)))cross(o)}
- if(!berthed)wildlife(x0,y0,hw,hh,V);if(!berthed)for(const o of near)if(o.port||o.home||o.den)sign(o);
+ if(!berthed)wildlife(x0,y0,hw,hh,V);if(!berthed)for(const o of near)if(o.port||o.home||o.den)sign(o,z);
  for(const c of crates){if(far(c)>V)continue;if(c.plank||c.raft){drift(c);continue}g.save();g.translate(c.x,c.y+sin(time*2+c.p)*2);g.rotate(c.p+sin(time+c.p)*.15);const sk=min(1,c.t/4);g.globalAlpha=min(1,.25+sk,(V-far(c))/70)*(c.t<.6?c.t/.6:1);g.scale(.6+.4*sk,.6+.4*sk);g.save();g.globalAlpha*=.5;softly(g,'#d8fbf6',0,0,13,1);g.restore();put(g,crateArt(c.heal?1:0));if(c.good){g.fillStyle=GOODS[c.good].c;g.fillRect(-4.5,-4.5,9,9);g.strokeStyle='#2a1b10';g.lineWidth=1;g.strokeRect(-4.5,-4.5,9,9)}if(sk<1){g.globalAlpha*=.75*(1-sk);softly(g,'#0b3a4a',0,0,11,0)}g.restore()}
  if(me&&live(me)&&mode==='play')for(const e of[-1,1])for(const R of new Set(me.load.map(k=>GUNS[k].range))){const rd=me.load.some((k,i)=>GUNS[k].range===R&&me.cd[e][i]<=0),m=me.a+e*PI/2;const G=g.createRadialGradient(me.x,me.y,R*.15,me.x,me.y,R),a=rd?'2b':'10';G.addColorStop(0,'#ffffff00');G.addColorStop(1,'#ffffff'+a);g.fillStyle=G;g.beginPath();g.moveTo(me.x,me.y);g.arc(me.x,me.y,R,m-.38,m+.38);g.closePath();g.fill();if(me.load.some(k=>GUNS[k].lob&&GUNS[k].range===R)){g.strokeStyle=rd?'#ffb21f40':'#ffb21f18';g.lineWidth=GUNS.mortar.lob*1.2;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}/* where mortar shells burst */g.strokeStyle=rd?'#ffffff80':'#ffffff2e';g.lineWidth=1.5;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}
  for(const s of ships){const seenBy=s.me?1:clamp((V-far(s))/70,0,1);if(s.sink>=1||!seenBy)continue;if(s.tower){drawTower(s,seenBy);continue}g.save();g.translate(s.x,s.y);g.globalAlpha=seenBy;if(s.sink){const f=s.sink,k=1-(1-f)**2,L=s.len;g.globalAlpha=seenBy*(1-.45*f)*min(1,(1-f)*5);for(const e of[-1,1]){g.save();g.rotate(s.a);g.translate(e*k*L*.22,0);g.rotate(e*k*.55);g.scale(1-k*.35,1-k*.25);g.beginPath();g.moveTo(e*L*1.2,-L);for(let i=-4;i<=4;i++)g.lineTo((i%2?1:-1)*L*.03,i/4*L);g.lineTo(e*L*1.2,L);g.closePath();g.clip();g.rotate(-s.a);drawShip(g,s);g.restore()}}else drawShip(g,s);g.restore();
-  if(!s.sink&&!s.me&&mode!=='title'&&seenBy===1){const w=max(44,s.len*.7),y=s.y-s.len*.5-22;g.fillStyle='#06363fcc';g.fillRect(s.x-w/2-2,y-2,w+4,9);const foeish=hostile(s,me||s);g.fillStyle=foeish?'#d92b3a':'#fff';g.fillRect(s.x-w/2,y,w*s.hp/s.max,5);const nm=s.trade||SIDES[s.fac].name;if(nm&&!s.boss){g.font='500 15px Rubik,sans-serif';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#06363f';g.lineWidth=4;g.strokeText(nm,s.x,y-8);g.fillStyle='#fff';g.fillText(nm,s.x,y-8)}if(s.boss){g.fillStyle='#fff';g.font='22px "Pirata One",serif';g.textAlign='center';g.fillText(s.boss,s.x,y-8)}}}
+  if(!s.sink&&!s.me&&mode!=='title'&&seenBy===1){const u=max(1,.8/z),w=max(44*u,s.len*.7),y=s.y-s.len*.5-22*u;g.fillStyle='#06363fcc';g.fillRect(s.x-w/2-2*u,y-2*u,w+4*u,9*u);const foeish=hostile(s,me||s);g.fillStyle=foeish?'#d92b3a':'#fff';g.fillRect(s.x-w/2,y,w*s.hp/s.max,5*u);const nm=s.trade||SIDES[s.fac].name;if(nm&&!s.boss){g.font=`500 ${15*u}px Rubik,sans-serif`;g.textAlign='center';g.lineJoin='round';g.strokeStyle='#06363f';g.lineWidth=4*u;g.strokeText(nm,s.x,y-8*u);g.fillStyle='#fff';g.fillText(nm,s.x,y-8*u)}if(s.boss){g.fillStyle='#fff';g.font=`${22*u}px "Pirata One",serif`;g.textAlign='center';g.fillText(s.boss,s.x,y-8*u)}}}
  drawRaid();
  for(const b of balls){if(far(b)>V)continue;const r=b.G.r,h=b.G.lob?sin((1-b.t/b.m)*PI):0;g.fillStyle='#06363f44';g.beginPath();g.arc(b.x+4+h*12,b.y+8+h*40,r*.8,0,TAU);g.fill();g.fillStyle='#14202a';g.beginPath();if(b.G.chain){const q=time*30;g.arc(b.x+cos(q)*5,b.y+sin(q)*5,r,0,TAU);g.arc(b.x-cos(q)*5,b.y-sin(q)*5,r,0,TAU)}else g.arc(b.x,b.y-h*24,r*(1+h*.8),0,TAU);g.fill();g.fillStyle='#8fa0a8';g.beginPath();g.arc(b.x-r*.3,b.y-h*24-r*.35,r*.32*(1+h*.8),0,TAU);g.fill()}
  if(tutAt&&mode==='play'&&!tutAt.port){const q=(tutAt.len||30)*.75+8+sin(time*4)*4;g.strokeStyle='#ffd23f';g.lineWidth=2.5;g.setLineDash([9,8]);g.lineDashOffset=-time*16;g.beginPath();g.arc(tutAt.x,tutAt.y,q,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0}
@@ -942,8 +947,8 @@ const campArt=l=>paint('camp'+l,120,90,3,x=>{const R=x.R;x.shadowColor='#02131b'
  const hut=(X,Y,w,h,c)=>{x.fillStyle='#0a0a0870';x.fillRect(X+3,Y+4,w,h);x.fillStyle=mix(c,1.12);x.fillRect(X,Y,w,h/2);x.fillStyle=mix(c,.72);x.fillRect(X,Y+h/2,w,h/2);x.strokeStyle='#0004';x.lineWidth=.5;x.beginPath();for(let i=2;i<w;i+=2.6){x.moveTo(X+i,Y);x.lineTo(X+i,Y+h)}x.stroke();x.strokeStyle='#ffe9c866';x.beginPath();x.moveTo(X,Y+h/2);x.lineTo(X+w,Y+h/2);x.stroke()};
  hut(-34,-26,26,18,'#9a7b4a');if(l>1)hut(-34,8,26,20,'#a5532f');if(l>2)hut(-56,-10,20,20,'#8f7a55');for(const[a,b]of[[4,-4],[14,2],[22,-4]].slice(0,l)){x.fillStyle='#6b4a28';x.fillRect(a,b,6,6);x.strokeStyle='#2a1b10';x.strokeRect(a,b,6,6)}});
 function put2(o){g.save();g.translate(o.x,o.y);put(g,isleArt(o));const l=S.camps[o.i];if(l){const a=o.s+PI*.5;g.rotate(a);g.translate(o.r*.86,0);put(g,campArt(l));g.rotate(-a);const f=sin(time*5+o.s);g.strokeStyle='#2f1d10';g.lineWidth=2;g.beginPath();g.moveTo(0,0);g.lineTo(0,-26);g.stroke();g.fillStyle=GOODS[o.res].c;g.beginPath();g.moveTo(1,-26);g.quadraticCurveTo(8,-29+f,18,-25+f);g.lineTo(18,-15+f);g.quadraticCurveTo(8,-19+f,1,-15);g.fill()}g.restore()}
-function sign(o){const f=sin(time*5);g.strokeStyle='#2f1d10';g.lineWidth=3;g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x,o.y-40);g.stroke();g.fillStyle=o.den?'#14181b':'#a3262b';g.beginPath();g.moveTo(o.x+1,o.y-40);g.quadraticCurveTo(o.x+10,o.y-44+f*2,o.x+28,o.y-38+f*2);g.lineTo(o.x+28,o.y-23+f*2);g.quadraticCurveTo(o.x+10,o.y-28+f*2,o.x+1,o.y-24);g.fill();
- g.font='34px "Pirata One",serif';g.textAlign='center';g.lineJoin='round';g.strokeStyle='#0a2028b0';g.lineWidth=5;g.strokeText(o.name,o.x,o.y-o.r-26);g.fillStyle='#fff';g.fillText(o.name,o.x,o.y-o.r-26)}
+function sign(o,z=1){const f=sin(time*5),u=max(1,.62/z);g.strokeStyle='#2f1d10';g.lineWidth=3;g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x,o.y-40);g.stroke();g.fillStyle=o.den?'#14181b':'#a3262b';g.beginPath();g.moveTo(o.x+1,o.y-40);g.quadraticCurveTo(o.x+10,o.y-44+f*2,o.x+28,o.y-38+f*2);g.lineTo(o.x+28,o.y-23+f*2);g.quadraticCurveTo(o.x+10,o.y-28+f*2,o.x+1,o.y-24);g.fill();
+ g.font=`${34*u}px "Pirata One",serif`;g.textAlign='center';g.lineJoin='round';g.strokeStyle='#0a2028b0';g.lineWidth=5*u;g.strokeText(o.name,o.x,o.y-o.r-26);g.fillStyle='#fff';g.fillText(o.name,o.x,o.y-o.r-26)}
 function chart(c,full){const r=min(2,devicePixelRatio||1),n=c.clientWidth;if(!n)return;if(c.width!==Math.round(n*r))c.width=c.height=Math.round(n*r);const x=c.getContext('2d'),k=n/(HALF*2),P=v=>(v+HALF)*k;x.setTransform(r,0,0,r,0,0);x.fillStyle='#0a3a44';x.fillRect(0,0,n,n);x.drawImage(ex,0,0,n,n);
  for(const o of WORLD)if(known(o.x,o.y)){x.fillStyle='#f6e3a8';x.beginPath();x.arc(P(o.x),P(o.y),max(1.5,o.r*k*1.05),0,TAU);x.fill();x.fillStyle='#4aa356';x.beginPath();x.arc(P(o.x),P(o.y),o.r*k*.72,0,TAU);x.fill()}
  const tag=(t,X,Y,col)=>{if(!full)return;x.font='500 14px Rubik,sans-serif';x.textAlign=X<70?'left':X>n-70?'right':'center';x.lineJoin='round';x.strokeStyle='#06363f';x.lineWidth=4;x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y)},u=full?6:3;
@@ -972,6 +977,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='KeyM'){if(e.repeat)return;if(mode==='play')openMap();else if(mode==='map')resume();return}
  if(mode!=='play')return;if(HOLD[e.code]){keys[HOLD[e.code]]=1;e.preventDefault()}
  if(e.code==='Enter'){e.preventDefault();return dock()}if(e.code==='KeyB'&&!e.repeat)return act();
+ if(e.code==='Equal'||e.code==='NumpadAdd')wheel(1.1);if(e.code==='Minus'||e.code==='NumpadSubtract')wheel(1/1.1);
  if(!e.repeat){if(e.code==='KeyW'||e.code==='ArrowUp')trim(1);if(e.code==='KeyS'||e.code==='ArrowDown')trim(-1);}
  if(/^Arrow/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{if(HOLD[e.code])keys[HOLD[e.code]]=0});
@@ -1009,14 +1015,14 @@ function frame(t){requestAnimationFrame(frame);const dt=min(.05,(t-last)/1000||0
  else if(mode==='title'){const l=ships.filter(live),n=l.length||1;const tx=l.reduce((a,s)=>a+s.x,0)/n-(W>700?W*.17/Z:0),ty=l.reduce((a,s)=>a+s.y,0)/n;cam.x+=(tx-cam.x)*min(1,dt*1.5);cam.y+=(ty-cam.y)*min(1,dt*1.5)}
  else if(mode==='port'&&me)time+=dt;
  draw()}
-function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.own)){S={...blank(),...migrate(v)};if(!Array.isArray(v.crew))S.crew=Array.from({length:CREW[S.ship]},()=>sailor(3));if(S.relics.includes('magpie')){S.relics=S.relics.filter(k=>k!=='magpie');S.gold+=250}}}catch{}
+function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.own)){S={...blank(),...migrate(v)};if(S.sea&&(v.wide||1)!==SPREAD){const k=SPREAD/(v.wide||1);S.sea.x*=k;S.sea.y*=k}S.wide=SPREAD;if(!Array.isArray(v.crew))S.crew=Array.from({length:CREW[S.ship]},()=>sailor(3));if(S.relics.includes('magpie')){S.relics=S.relics.filter(k=>k!=='magpie');S.gold+=250}}}catch{}
  loadBase();loadMap();
  if(played()){$('start').textContent='Continue';$('fresh').hidden=$('learn').hidden=false}
  attract();if(d?.S&&d.at&&d.at!=='title'){if(S.sea){setSail();pause()}else port('The game was updated while you were in port.')}requestAnimationFrame(frame)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get vol(){return{...VOL,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
+window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
 }
 </script>
 </body>

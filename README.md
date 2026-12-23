@@ -35,6 +35,7 @@ A short hands-on tutorial starts on your first voyage. You can replay it from th
 | Q / E | Fire the port or starboard side |
 | Enter | Dock, when inside a harbour ring |
 | B | Found a base, build a camp, or land the crew |
+| Mouse wheel, or + / - | Zoom |
 | M | Map |
 | J | Quest log |
 | N | Music on or off |
