@@ -10,6 +10,8 @@ To dig, sail beside an island marked with a red X and furl your sails.
 - **Outfitting:** place every cannon, armour plate and store on your ship by hand, within its weight limit
 - **Weapons:** new cannons unlock through quests, and research at your base improves them
 - **Quests:** a story chain, side goals and repeatable jobs in port
+- **The King's Fury:** a colossal Crown flagship that sails a fixed route from stronghold to stronghold
+- **Fishing:** find circling shadows, cast a line and reel in six kinds of fish
 - **Weather:** rain, fog, calms, storms with lightning, and whirlpools
 
 There is nothing to install or build. The whole game is `index.html`.
@@ -37,7 +39,7 @@ A short hands-on tutorial starts on your first voyage. You can replay it from th
 | Q / E | Fire the port or starboard side |
 | F | Fire the bow and stern guns |
 | Enter | Dock, when inside a harbour ring |
-| B | Found a base, build a camp, or land the crew |
+| B | Found a base, build a camp, land the crew, or cast a line |
 | Mouse wheel, or + / - | Zoom |
 | M | Map |
 | J | Quest log |
@@ -58,6 +60,7 @@ The numbers are in plain tables near the top of the script in `index.html`:
 - `QUESTS`, `SKIES`: quests and weather
 - `MOUNTS`, `BEARS`, `SHOT`, `BAYS`, `PLATE`: gun mounts, weight limits, ammunition, below-deck fittings and armour
 - `UNLOCK`, `LAB`: which quest unlocks each cannon, and weapon research
+- `FISH`, `GROUNDS`: fish and fishing grounds
 - `UPS`: upgrades and their first-level prices
 - `RELICS`: the special item each port sells
 - `FOES`: enemy ships, merchants and bosses, and the gold they drop
