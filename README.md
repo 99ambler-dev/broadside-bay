@@ -10,7 +10,7 @@ To dig, sail beside an island marked with a red X and furl your sails.
 - **Outfitting:** place every cannon, armour plate and store on your ship by hand, within its weight limit
 - **Weapons:** new cannons unlock through quests, and research at your base improves them
 - **Quests:** a story chain, side goals and repeatable jobs in port
-- **The King's Fury:** a colossal Crown flagship that sails a fixed route from stronghold to stronghold
+- **The King's Fury:** a colossal Crown flagship that sails a fixed route and circles each stronghold
 - **Fishing:** find circling shadows, cast a line and reel in six kinds of fish
 - **Weather:** rain, fog, calms, storms with lightning, and whirlpools
 
