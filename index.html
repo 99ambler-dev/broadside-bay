@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.16 2026-12-23">
+<meta name="version" content="1.17 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: place every cannon, armour plate and store on deck. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -273,13 +273,14 @@ const GROUNDS=(()=>{let q=90210;const R=()=>{q=q*16807%2147483647;return q/21474
  /* always one within easy reach of the first harbour */for(let a=0;a<40;a++){const x=PORTS[0].x+cos(a)*(620+a*9),y=PORTS[0].y+sin(a)*(620+a*9);if(!WORLD.some(o=>hypot(o.x-x,o.y-y)<o.r+210)){l.push({fish:1,i:'f'+l.length,x,y,s:2});break}}return l})();
 /* ---------- the King’s Fury: a flagship that sails one fixed loop past every stronghold, and never leaves it ---------- */
 const FLAGSHIP={name:'Flagship',size:'Colossal',cost:0,hp:1500,slots:12,speed:62,turn:.5,len:176,beam:.185,masts:4,note:''};
+const BERTH=180,STOPS={}; /* seconds the flagship lies at each stronghold; which points of the route are berths */
 const PATROL=(()=>{/* plotted on a grid round islands, with a wide berth for ports */const N=100,C=HALF*2/N,at=v=>clamp(Math.floor((v+HALF)/C),0,N-1),mid=i=>(i+.5)*C-HALF,shut=new Uint8Array(N*N);
- for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(i<2||j<2||i>N-3||j>N-3||WORLD.some(o=>hypot(o.x-mid(i),o.y-mid(j))<o.r+(o.port?560:235)))shut[j*N+i]=1;
- const open=o=>{let b,d=1e9;for(let k=0;k<N*N;k++)if(!shut[k]){const q=abs(hypot(mid(k%N)-o.x,mid(k/N|0)-o.y)-o.r-300);if(q<d){d=q;b=k}}return b};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(i<2||j<2||i>N-3||j>N-3||WORLD.some(o=>hypot(o.x-mid(i),o.y-mid(j))<o.r+(o.port?560:o.den?150:235)))shut[j*N+i]=1;
+ const open=o=>{let b,d=1e9;for(let k=0;k<N*N;k++)if(!shut[k]){const q=hypot(mid(k%N)-o.x-cos(o.da)*(o.r+200),mid(k/N|0)-o.y-sin(o.da)*(o.r+200));/* just off the end of its pier */if(q<d){d=q;b=k}}return b};
  const left=[...DENS],tour=[left.shift()];while(left.length){const l=tour.at(-1);left.sort((a,b)=>hypot(a.x-l.x,a.y-l.y)-hypot(b.x-l.x,b.y-l.y));tour.push(left.shift())}
  const stops=tour.map(open),path=[];stops.forEach((a,n)=>{const z=stops[(n+1)%stops.length],from=new Int32Array(N*N).fill(-1),cost=new Float64Array(N*N).fill(1e9),q=[a];cost[a]=0;from[a]=a;
   while(q.length){let m=0;for(let i=1;i<q.length;i++)if(cost[q[i]]<cost[q[m]])m=i;const c=q.splice(m,1)[0];if(c===z)break;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const e=c+dy*N+dx,w=cost[c]+hypot(dx,dy);if(shut[e]||w>=cost[e])continue;if(cost[e]===1e9)q.push(e);cost[e]=w;from[e]=c}}
-  const leg=[];for(let c=z;c!==a&&c>=0;c=from[c])leg.push(c);leg.reverse().forEach(c=>path.push([mid(c%N),mid(c/N|0)]))});
+  const leg=[];for(let c=z;c!==a&&c>=0;c=from[c])leg.push(c);leg.reverse().forEach(c=>path.push([mid(c%N),mid(c/N|0)]));STOPS[path.length-1]=tour[(n+1)%tour.length].i});
  /* round off the corners */let l=path;for(let k=0;k<4;k++)l=l.map((p,i)=>{const a=l[(i+l.length-1)%l.length],b=l[(i+1)%l.length];return[(a[0]+p[0]*2+b[0])/4,(a[1]+p[1]*2+b[1])/4]});return l})();
 const HULLS=[...SHIPS,FLAGSHIP],RETURN=1200; /* seconds before a new flagship is commissioned */
 const SHOAL=26,GRIND=.04; /* how near land is too near, and the share of hull lost each second there */
@@ -432,13 +433,14 @@ function whirl(dt){for(const w of pools){w.t-=dt;w.k=min(1,w.k+dt/5,w.t/6)}pools
 /* sails take time to set: s.sail is the order, s.set is how far the crew has got */
 const reef=(l,v)=>{const i=clamp(Math.floor(v),0,2);return l[i]+(l[i+1]-l[i])*(v-i)};
 /* follows its line and nothing else; anything hostile that comes within its arcs is fired on */
-function patrol(s,dt){const P=PATROL;while(hypot(P[S.sov.i][0]-s.x,P[S.sov.i][1]-s.y)<230)S.sov.i=(S.sov.i+1)%P.length;const[x,y]=P[S.sov.i],safe=portNear(me.x,me.y,330)&&(s.angry||0)<time;s.sail=2;
+const nextLeg=v=>{if(STOPS[v.i]!==undefined){v.dock=BERTH;v.den=STOPS[v.i]}v.i=(v.i+1)%PATROL.length};
+function patrol(s,dt){const v=S.sov,P=PATROL;if(v.dock>0)v.dock-=dt;else if(hypot(P[v.i][0]-s.x,P[v.i][1]-s.y)<(STOPS[v.i]!==undefined?70:230))nextLeg(v);const[x,y]=P[v.i],safe=portNear(me.x,me.y,330)&&(s.angry||0)<time;s.sail=v.dock>0?0:2;
  for(const side of[-1,1]){const o=nearest(s,(o,q)=>q<s.reach&&abs(aimOff(s,o,side))<.3&&!(o.me&&safe));if(o){s['w'+side]=(s['w'+side]||rnd(.3,1))-dt;if(s['w'+side]<=0){fire(s,side);s['w'+side]=0}}}
- S.sov.x=s.x;S.sov.y=s.y;S.sov.hp=s.hp/s.max;return clamp(ad(Math.atan2(y-s.y,x-s.x),s.a)*2.5,-1,1)}
-function flagship(dt){let v=S.sov;if(!v){const i=Math.floor(PATROL.length*.5);v=S.sov={i,x:PATROL[i][0],y:PATROL[i][1],hp:1,down:0}}
+ S.sov.x=s.x;S.sov.y=s.y;S.sov.hp=s.hp/s.max;return v.dock>0?0:clamp(ad(Math.atan2(y-s.y,x-s.x),s.a)*2.5,-1,1)}
+function flagship(dt){let v=S.sov;if(!v||v.i>=PATROL.length){const i=Math.floor(PATROL.length*.5);v=S.sov={i,x:PATROL[i][0],y:PATROL[i][1],hp:1,down:0}}
  if(v.down){if(S.clock-v.down>RETURN){const i=Math.floor(random()*PATROL.length);S.sov={i,x:PATROL[i][0],y:PATROL[i][1],hp:1,down:0};say('The King’s Fury puts to sea again')}return}
  const s=ships.find(s=>s.sov);if(s){if(s.sink)v.down=S.clock;return}
- /* out of sight it keeps to the same line at the same pace */const[x,y]=PATROL[v.i],q=hypot(x-v.x,y-v.y),st=37*dt;if(q<=st)v.i=(v.i+1)%PATROL.length;else{v.x+=(x-v.x)/q*st;v.y+=(y-v.y)/q*st}v.hp=min(1,v.hp+dt/900);
+ /* out of sight it keeps to the same line at the same pace */const[x,y]=PATROL[v.i],q=hypot(x-v.x,y-v.y),st=37*dt;if(v.dock>0)v.dock-=dt;else if(q<=st)nextLeg(v);else{v.x+=(x-v.x)/q*st;v.y+=(y-v.y)/q*st}v.hp=min(1,v.hp+dt/900);
  if(hypot(v.x-me.x,v.y-me.y)<2200){const f=foe('sovereign',1,'crown');Object.assign(f,{x:v.x,y:v.y,a:Math.atan2(y-v.y,x-v.x),sov:1,key:'sovereign',lair:v,cloth:'#24427a',hull:'#2b2a33',flag:'#e3c15a'});f.hp=f.max*v.hp;ships.push(f);say('The King’s Fury is close. Keep out of its broadsides!')}}
 function think(s,dt){if(s.sov)return patrol(s,dt);if(s.hulk){s.sail=0;return 0}let o,want=s.a;
  if(!me||s.me)o=nearest(s);
@@ -486,7 +488,7 @@ function step(dt){time+=dt;wind+=sin(time*.07)*.02*dt;
    if(time>(o.ram||0)){o.ram=time+2.5;o.v*=.3;splinters(o.x-nx*o.r*e,o.y-ny*o.r*e,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-nx*e,-ny*e))}continue}
   const p=(m-q)/2,hit=(cos(a.a)*a.v-cos(b.a)*b.v)*nx+(sin(a.a)*a.v-sin(b.a)*b.v)*ny;{const u=a.sov?0:b.sov?2:1;a.x-=nx*p*u;a.y-=ny*p*u;b.x+=nx*p*(2-u);b.y+=ny*p*(2-u)}
   /* ramming: the harder the impact the worse, and the same for both ships unless an armoured bow takes the blow */
-  if((hostile(a,b)||a.me||b.me)&&hit>35&&time>max(a.ram||0,b.ram||0)){a.ram=b.ram=time+1.5;const d=6+hit*.12;if(a.me||b.me){const n=a.me?b:a;crime(n);n.byMe=1}const bash=(s,x,y)=>s.ramK&&cos(s.a)*x+sin(s.a)*y>.7?s.ramK:1;hurt(a,d*guard(a,nx,ny)*bash(b,-nx,-ny)*(bash(a,nx,ny)>1?.8:1));hurt(b,d*guard(b,-nx,-ny)*bash(a,nx,ny)*(bash(b,-nx,-ny)>1?.8:1));splinters((a.x+b.x)/2,(a.y+b.y)/2,16,'#c98d55');boom(250,.4,.3,a)}a.v*=.97;b.v*=.97}
+  if((hostile(a,b)&&!a.sov&&!b.sov||a.me||b.me)&&hit>35&&time>max(a.ram||0,b.ram||0)){a.ram=b.ram=time+1.5;const d=6+hit*.12;if(a.me||b.me){const n=a.me?b:a;crime(n);n.byMe=1}const bash=(s,x,y)=>s.ramK&&cos(s.a)*x+sin(s.a)*y>.7?s.ramK:1;hurt(a,d*guard(a,nx,ny)*bash(b,-nx,-ny)*(bash(a,nx,ny)>1?.8:1));hurt(b,d*guard(b,-nx,-ny)*bash(a,nx,ny)*(bash(b,-nx,-ny)>1?.8:1));splinters((a.x+b.x)/2,(a.y+b.y)/2,16,'#c98d55');boom(250,.4,.3,a)}a.v*=.97;b.v*=.97}
  for(const q of queue)if((q.t-=dt)<=0){launch(q);q.done=1}queue=queue.filter(q=>!q.done);
  for(const b of balls){b.x+=b.vx*dt;b.y+=b.vy*dt;b.t-=dt;
   if(b.G.lob){if(b.t<=0){b.hit=1;blast(b)}continue}
@@ -598,7 +600,7 @@ const QUESTS=[
  {id:'widow',after:'raid',h:'The Crimson Widow',t:'Hunt down the Crimson Widow. Her lair is a red X on your map.',at:()=>+S.slain.includes('widow'),of:1,pay:{gold:500},parts:()=>[['Crimson Widow sunk',+S.slain.includes('widow'),1]]},
  {id:'dens',after:'raid',h:'Break the corsairs',t:'Plunder all five enemy strongholds.',at:()=>DENS.filter(o=>denInfo(o).n).length,of:5,pay:{gold:1500,sailor:5},parts:()=>[['Strongholds plundered',DENS.filter(o=>denInfo(o).n).length,5]]},
  {id:'king',after:'widow',h:'The Drowned King',t:'Sail to the far corner of the map and sink the Drowned King.',at:()=>+S.slain.includes('king'),of:1,pay:{gold:2000},parts:()=>[['Drowned King sunk',+S.slain.includes('king'),1]]},
- {id:'crownship',side:1,after:'towers',h:'Sink the King’s Fury',t:'Sink the Crown flagship that sails from stronghold to stronghold. A gold crown marks it on your map.',at:()=>+S.slain.includes('sovereign'),of:1,pay:{gold:2500,sailor:5},parts:()=>[['King’s Fury sunk',+S.slain.includes('sovereign'),1]]},
+ {id:'crownship',side:1,after:'towers',h:'Sink the King’s Fury',t:'Sink the Crown flagship that sails from stronghold to stronghold, lying a few minutes at each. A gold crown marks it on your map.',at:()=>+S.slain.includes('sovereign'),of:1,pay:{gold:2500,sailor:5},parts:()=>[['King’s Fury sunk',+S.slain.includes('sovereign'),1]]},
  {id:'ports',side:1,h:'Every harbour light',t:'Discover all eight ports.',at:()=>S.ports.length,of:8,pay:{gold:400},parts:()=>[['Ports found',S.ports.length,8]]},
  {id:'fish',side:1,h:'Gone fishing',t:'Catch five fish. Look for circling shadows in the water.',at:()=>min(5,st('fish')),of:5,pay:{gold:120,food:10},parts:()=>[['Fish caught',st('fish'),5]]},
  {id:'angler',side:1,after:'fish',h:'One of each',t:'Land every kind of fish. The biggest swim in dangerous waters.',at:()=>Object.keys(S.caught).length,of:()=>Object.keys(FISH).length,pay:{gold:600},parts:()=>Object.keys(FISH).map(k=>[S.caught[k]?`${FISH[k].name}, best ${S.caught[k].kg<10?S.caught[k].kg.toFixed(1):Math.round(S.caught[k].kg)} kg`:'Not caught yet',S.caught[k]?1:0,1])},
@@ -1083,7 +1085,7 @@ function chart(c,full){const r=min(2,devicePixelRatio||1),n=c.clientWidth;if(!n)
  const tag=(t,X,Y,col)=>{if(!full)return;x.font='500 14px Rubik,sans-serif';x.textAlign=X<70?'left':X>n-70?'right':'center';x.lineJoin='round';x.strokeStyle='#06363f';x.lineWidth=4;x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y)},u=full?6:3;
  PORTS.forEach((p,i)=>{const X=P(p.x),Y=P(p.y),d=S.ports.includes(i);if(!d&&!S.heard.includes(i))return;x.fillStyle=d?'#fff':'#ffffff80';x.fillRect(X-u/2-1,Y-u/2-1,u+2,u+2);tag(d?p.name:p.name+' (uncharted)',X,Y-u-5,'#fff')});
  for(const o of WORLD)if(o.res&&known(o.x,o.y)){const q=(full?4.5:2)+(S.camps[o.i]?full?2:1:0);x.fillStyle='#06363f';x.fillRect(P(o.x)-q-1,P(o.y)-q-1,q*2+2,q*2+2);x.fillStyle=GOODS[o.res].c;x.fillRect(P(o.x)-q,P(o.y)-q,q*2,q*2)}
- if(S.sov&&!S.sov.down){const X=P(S.sov.x),Y=P(S.sov.y),q=full?8:4;x.fillStyle='#e3c15a';x.strokeStyle='#0a1c3a';x.lineWidth=full?2:1.2;x.beginPath();[[-1,.7],[-1,-.5],[-.5,.05],[0,-.9],[.5,.05],[1,-.5],[1,.7]].forEach(([a,b])=>x.lineTo(X+a*q,Y+b*q));x.closePath();x.stroke();x.fill();tag('The King’s Fury',X,Y-q-6,'#e3c15a')}
+ if(S.sov&&!S.sov.down){const X=P(S.sov.x),Y=P(S.sov.y),q=full?8:4;x.fillStyle='#e3c15a';x.strokeStyle='#0a1c3a';x.lineWidth=full?2:1.2;x.beginPath();[[-1,.7],[-1,-.5],[-.5,.05],[0,-.9],[.5,.05],[1,-.5],[1,.7]].forEach(([a,b])=>x.lineTo(X+a*q,Y+b*q));x.closePath();x.stroke();x.fill();tag('The King’s Fury'+(S.sov.dock>0?` (at ${WORLD[S.sov.den].name})`:''),X,Y-q-6,'#e3c15a')}
  for(const o of GROUNDS)if(known(o.x,o.y)){x.strokeStyle='#8ff0dd';x.lineWidth=full?1.8:1;const X=P(o.x),Y=P(o.y),q=full?5:2;x.beginPath();x.ellipse(X,Y,q,q*.55,0,0,TAU);x.moveTo(X-q,Y);x.lineTo(X-q*1.7,Y-q*.5);x.lineTo(X-q*1.7,Y+q*.5);x.closePath();x.stroke()}
  for(const o of DENS)if(known(o.x,o.y)){const X=P(o.x),Y=P(o.y),q=full?6:3,dead=denDown(o);x.fillStyle=dead?'#8d9a9d':'#ff5a66';x.strokeStyle='#06363f';x.lineWidth=1.2;x.beginPath();x.moveTo(X-q*.6,Y+q);x.lineTo(X-q*.6,Y-q);x.lineTo(X+q,Y-q*.45);x.lineTo(X-q*.6,Y+q*.1);x.closePath();x.stroke();x.fill();tag(o.name+(dead?' (in ruins)':''),X,Y-q-6,'#fff')}
  if(base){const X=P(base.x),Y=P(base.y),q=full?7:3.5;x.fillStyle='#ffd23f';x.strokeStyle='#06363f';x.lineWidth=1.5;x.beginPath();x.moveTo(X-q,Y+q);x.lineTo(X-q,Y-q*.2);x.lineTo(X,Y-q*1.2);x.lineTo(X+q,Y-q*.2);x.lineTo(X+q,Y+q);x.closePath();x.stroke();x.fill();tag(base.name,X,Y-q-7,'#ffd23f')}
@@ -1158,7 +1160,7 @@ function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,GROUNDS,FISH,cast,get line(){return line},GUNS,fitSpot,fire,weigh,player,ammoMax,roomCap,berths,spots,setBrush:b=>{brush=b},questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
+window.game={get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,GROUNDS,FISH,cast,get line(){return line},GUNS,fitSpot,fire,weigh,player,ammoMax,roomCap,berths,spots,setBrush:b=>{brush=b},questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
 }
 </script>
 </body>
