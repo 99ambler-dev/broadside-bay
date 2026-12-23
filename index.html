@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.14 2026-12-23">
+<meta name="version" content="1.15 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: place every cannon, armour plate and store on deck. Hire sailors with their own skills. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -149,7 +149,7 @@ button:disabled{cursor:default;opacity:.5}
   <p>Enemy strongholds are guarded by cannon towers. Destroy the towers, stop beside the island and press B to land your crew. Hold Space to give them covering fire. Raiders will come for your base too: watch for the warning.</p>
   <p>Your crew runs the ship. Hire sailors in port: gunners reload faster, helmsmen turn faster, riggers set and furl the sails faster, and fighters win landings.</p>
   <p>Watch the weather. Storms blow you along but swing the wind, shorten your sight and can strike you with lightning, fog hides ships from each other, and calm days are slow. Whirlpools drag ships in and tear them apart: leave at full sail, or lure enemies close.</p>
-  <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and some patch your hull, but they go under after 20 seconds. Hugging the shore grinds your hull away.</p>
+  <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and the white ones patch your hull and restock some shot, but they go under after 20 seconds. Hugging the shore grinds your hull away.</p>
   <p>Sunk ships stay afloat as burning wrecks for 30 seconds. Hitting one costs about a third of your hull. Ramming hurts both ships equally. An armoured bow cuts your damage from both if you hit bow first.</p>
   </details>
   <span class="ver"></span></div></section>
@@ -325,7 +325,7 @@ function player(n=S.ship){const s=SHIPS[n],k=id=>1+(UPS.find(u=>u.id===id)?.per?
  return mkShip({...s,mounts:['L','R','B','S'].flatMap(b=>fitOf(n)[b].map((k,i,l)=>k&&{k,G:tuned(k),side:BANK[b],cd:0,...mountPos(s,b,i,l.length)}).filter(Boolean)),arm:fitOf(n).arm,ramK:bays('ram',n)?1.6:0,view:VIEW*k('spy'),sight:VIEW*k('spy'),hp:Math.round(s.hp*k('hull')),speed:s.speed*swift(n)*k('sail')*(has('copper')?1.1:1),turn:s.turn*nimble(n)*k('rud'),dmg:k('dmg'),rate:k('crew'),prow:lv('ram'),me:true,fac:'me',flag:'#d92b3a',cloth:'#fff',hull:'#8a4b24'})}
 function foe(t,scale=1,fac='corsair'){const f=FOES[t],s=SHIPS[f.ship],c=SIDES[fac];
  return mkShip({...s,...f,hp:Math.round(f.hp*scale),gold:Math.round(f.gold*scale),speed:s.speed*.84,turn:s.turn*.85,rate:.72,dmg:f.dmg*(1+(scale-1)*.5),fac,flag:c.flag,cloth:c.sail||f.sail||'#f4c95d',hull:f.boss?'#33242a':c.hull||'#5d3b2c'})}
-function clear(){raid=siege=null;pools=[];bolts=[];poolT=40;air.sight=SKIES[sky].sight;for(const o of WORLD)if(o.den)o.open=o.live=0;ships=[];balls=[];bits=[];crates=[];queue=[];loot=0;endT=0;spawnT=2;saveT=4;wind=rnd(0,TAU)}
+function clear(){raid=siege=null;pops=[];pools=[];bolts=[];poolT=40;air.sight=SKIES[sky].sight;for(const o of WORLD)if(o.den)o.open=o.live=0;ships=[];balls=[];bits=[];crates=[];queue=[];loot=0;endT=0;spawnT=2;saveT=4;wind=rnd(0,TAU)}
 function setSail(){ashore=false;if(S.at===-1&&S.base&&!S.sea)for(const k of['food','water']){const n=min(12-S.hold[k],S.base.store[k],room());if(n>0){S.hold[k]+=n;S.base.store[k]-=n}}/* provisions for the voyage */
  clear();isles=WORLD;me=player();const q=S.sea,p=place();
  if(q){me.x=q.x;me.y=q.y;me.a=q.a;loot=q.loot;me.hp=max(1,me.max*q.hp)}else{me.x=p.x+cos(p.da)*(p.r+150);me.y=p.y+sin(p.da)*(p.r+150);me.a=p.da;me.hp=me.max*S.hp;me.sail=1}
@@ -396,9 +396,9 @@ let sky='clear',skyT=90,air={speed:1,sight:1,swing:1,rain:0,storm:0,fog:0},flash
 function weather(dt){if((skyT-=dt)<=0){skyT=rnd(70,150);const l=Object.keys(SKIES).filter(k=>k!==sky&&!(k==='storm'&&sky==='calm')),t=l.reduce((a,k)=>a+SKIES[k].w,0);let q=random()*t;const next=S.tut!==null?'clear':l.find(k=>(q-=SKIES[k].w)<0)||'clear';if(next!==sky){sky=next;say({clear:'The sky clears',calm:'The wind drops',rain:'Rain sets in',storm:'A storm breaks!',fog:'Fog rolls in'}[sky])}}
  const g=SKIES[sky],k=min(1,dt/6);for(const n in air)air[n]+=((g[n]||0)-air[n])*k;wind+=(sin(time*.21)+sin(time*.083))*.006*air.swing*dt;me.view=me.sight*air.sight;
  flash=max(0,flash-dt*2.6);if(air.storm>.7&&(boltT-=dt)<=0){boltT=rnd(4,12);flash=1;strike()}
- for(const b of bolts)b.t-=dt;bolts=bolts.filter(b=>b.t>0)}
+ for(const p of pops){p.t-=dt;p.y-=20*dt}pops=pops.filter(p=>p.t>0);for(const b of bolts)b.t-=dt;bolts=bolts.filter(b=>b.t>0)}
 /* a bolt hits the sea, or a mast: 1 in 4 goes for you, 1 in 4 for another ship in sight */
-let bolts=[];
+let bolts=[],pops=[];
 function strike(){const q=random(),l=ships.filter(s=>!s.me&&!s.tower&&live(s)&&hypot(s.x-me.x,s.y-me.y)<me.view),s=q<.25&&live(me)&&!harbour?me:q<.5&&l.length?pick(l):null,x=s?s.x:me.x+rnd(-.8,.8)*me.view,y=s?s.y:me.y+rnd(-.6,.6)*me.view,pts=[];
  let X=x+rnd(-170,170);for(let i=0;i<=14;i++){const u=i/14;pts.push([X+(x-X)*u+(i&&i<14?rnd(-26,26):0),y-1150*(1-u)])}bolts.push({pts,t:.34,x,y,twig:4+random()*6|0});
  if(s){hurt(s,s.max*rnd(.06,.1));s.rig=max(.1,s.rig-.25);for(let j=0;j<14;j++)bits.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:rnd(-90,90),vy:rnd(-90,90),t:rnd(.3,.8),m:.8,r:rnd(1,2.4),c:'#ffb21f',g:0});splinters(x,y,12,'#c98d55');if(s.me)say('Lightning strikes your mast!');boom(900,1.1,.6,s)}
@@ -470,7 +470,7 @@ function step(dt){time+=dt;wind+=sin(time*.07)*.02*dt;
   if(b.t<=0&&!b.hit)for(let j=0;j<4;j++)bits.push({x:b.x,y:b.y,vx:rnd(-22,22),vy:rnd(-22,22),t:.6,m:.6,r:rnd(2,4),c:'#e9fffb',g:6}),j||bits.push({x:b.x,y:b.y,vx:0,vy:0,t:.8,m:.8,r:3,c:'#e9fffb',g:26,ring:1})}
  balls=balls.filter(b=>b.t>0);
  for(const p of bits){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.r+=p.g*dt;p.t-=dt}bits=bits.filter(p=>p.t>0);
- if(me)for(const c of crates){c.t-=dt;const dx=me.x-c.x,dy=me.y-c.y,q=hypot(dx,dy);if(c.plank)continue;if(live(me)&&q<me.len*.4+32){c.x+=dx/q*35*dt;c.y+=dy/q*35*dt}/* a gentle tug, only right beside the hull */if(live(me)&&q<me.len*.4+10){c.t=0;if(!c.raft&&!c.good)S.ammo=min(ammoMax(),S.ammo+4);if(c.raft){ding();say(clue()?'The castaway marks a treasure on your map':'The castaway thanks you');if(S.clues.length)persist();continue}if(c.good){const n=min(c.n,room());S.hold[c.good]+=n;ding();continue}loot+=Math.round(c.g*(has('flag')?1.25:1));if(c.heal)me.hp=min(me.max,me.hp+me.max*.12);ding()}}
+ if(me)for(const c of crates){c.t-=dt;const dx=me.x-c.x,dy=me.y-c.y,q=hypot(dx,dy);if(c.plank)continue;if(live(me)&&q<me.len*.4+32){c.x+=dx/q*35*dt;c.y+=dy/q*35*dt}/* a gentle tug, only right beside the hull */if(live(me)&&q<me.len*.4+10){c.t=0;if(!c.raft&&!c.good){const n=min(ammoMax()-Math.floor(S.ammo),c.heal?max(6,Math.round(ammoMax()*.1)):0),hp=c.heal?Math.round(min(me.max-me.hp,me.max*.12)):0,g0=Math.round(c.g*(has('flag')?1.25:1));if(n>0)S.ammo+=n;if(S.ammo>0)me.dry=0;/* health crates also carry shot */[g0?[`+${g0} gold`,'#ffd23f']:0,hp>0?[`+${hp} hull`,'#8ee6a4']:0,n>0?[`+${n} shots`,'#fff']:0].filter(Boolean).forEach(([t,k],i)=>pops.push({x:me.x,y:me.y-me.len*.5-i*22,t:1.8,txt:t,c:k}))}if(c.raft){ding();say(clue()?'The castaway marks a treasure on your map':'The castaway thanks you');if(S.clues.length)persist();continue}if(c.good){const n=min(c.n,room());S.hold[c.good]+=n;ding();continue}loot+=Math.round(c.g*(has('flag')?1.25:1));if(c.heal)me.hp=min(me.max,me.hp+me.max*.12);ding()}}
  crates=crates.filter(c=>c.t>0);ships=ships.filter(s=>s.sink<1||s.me);
  if(mode==='play'){weather(dt);whirl(dt);populate(dt);
   if(live(me)){const p=PORTS.find(p=>hypot(p.x-me.x,p.y-me.y)<me.view+60);if(p&&!S.ports.includes(PORTS.indexOf(p))){S.ports.push(PORTS.indexOf(p));here=p.name;say('Discovered '+p.name)}
@@ -621,7 +621,7 @@ const LESSONS=[
  {h:'Steer your ship',t:()=>`Hold ${key('A')} or ${key('D')} to turn. Bigger ships turn slower.`,go(){tutN=0;tutLast=me.a},ok(){tutN+=abs(ad(me.a,tutLast));tutLast=me.a;return tutN>1.1}},
  {h:'Raise the sails',t:()=>`Press ${key('W')} until the sails are full. ${key('S')} lowers them to slow down.`,go(){if(me.sail===3)me.sail=1},ok:()=>me.sail===3},
  {h:'Catch the wind',t:()=>`The Wind arrow, top right, shows where it blows. Turn until your bow points the same way: that is your fastest course.`,go(){tutN=0},ok(dt){tutN=cos(ad(me.a,wind))>.75?tutN+dt:0;return tutN>1}},
- {h:'Collect loot',t:()=>`Sail over the floating crates. Gold is aboard now, but only safe once you dock. White crates patch your hull.`,go(){const p=clearing(330);for(let i=0;i<3;i++)crates.push({x:p.x+cos(i*2.1)*34,y:p.y+sin(i*2.1)*34,g:20,heal:i===0,t:900,p:i*2,lesson:1});tutN=3},ok(){const l=crates.filter(c=>c.lesson);tutAt=l[0]||null;return!l.length}},
+ {h:'Collect loot',t:()=>`Sail over the floating crates. Gold is aboard now, but only safe once you dock. White crates patch your hull and add a little shot.`,go(){const p=clearing(330);for(let i=0;i<3;i++)crates.push({x:p.x+cos(i*2.1)*34,y:p.y+sin(i*2.1)*34,g:20,heal:i===0,t:900,p:i*2,lesson:1});tutN=3},ok(){const l=crates.filter(c=>c.lesson);tutAt=l[0]||null;return!l.length}},
  {h:'Fire a broadside',t:()=>`Cannons fire from your sides, not the front. Bring the old hulk into a pale arc beside you, then hold ${key('Space')}.`,go(){const p=clearing(460),f=foe('hulk');Object.assign(f,p,{a:rnd(0,TAU),lesson:'hulk',hulk:1,trade:'Old hulk',key:'hulk',sail:0});f.max=48;ships.push(f)},ok(){const f=ships.find(s=>s.lesson==='hulk');if(!f)this.go();tutAt=f&&live(f)?f:null;return!!f&&!live(f)}},
  {h:'Win a real fight',t:()=>`A corsair sloop! Keep it at your side and keep moving. Shots through its bow or stern do 60% more damage. Steer clear of the wreck afterwards.`,go(){const p=clearing(780);add(['sloop'],p.x,p.y);const f=ships[ships.length-1];f.lesson='foe';f.hp=f.max=40;f.angry=time+60},ok(){const f=ships.find(s=>s.lesson==='foe');if(!f)this.go();else{if(live(f))f.angry=time+5;tutAt=live(f)?f:null}return!!f&&!live(f)}},
  {h:'Return to port',t:()=>`Grab the crates before they sink (you have 20 seconds), then follow the gold arrow. Inside the dashed ring, press ${key('Enter')}. Enemies leave you alone near a harbour.`,go(){},ok(){tutAt=S.ports.map(i=>PORTS[i]).sort((a,b)=>hypot(a.x-me.x,a.y-me.y)-hypot(b.x-me.x,b.y-me.y))[0];return false}},
@@ -930,7 +930,7 @@ function draw(){
  if(tutAt&&mode==='play'&&!tutAt.port){const q=(tutAt.len||30)*.75+8+sin(time*4)*4;g.strokeStyle='#ffd23f';g.lineWidth=2.5;g.setLineDash([9,8]);g.lineDashOffset=-time*16;g.beginPath();g.arc(tutAt.x,tutAt.y,q,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0}
  bits.forEach(p=>p.low||far(p)<V&&bit(p));g.globalAlpha=1;
  if(bolts.length){g.save();g.globalCompositeOperation='lighter';g.lineJoin='round';for(const b of bolts){const a=b.t>.24||b.t<.16&&b.t>.08?1:.35;for(const[w,c]of[[16,'#4a7dff22'],[7,'#8fb4ff66'],[2.2,'#ffffff']]){g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();b.pts.forEach(p=>g.lineTo(...p));const[X,Y]=b.pts[b.twig];g.moveTo(X,Y);g.lineTo(X+46,Y+52);g.lineTo(X+62,Y+118);g.moveTo(X,Y);g.lineTo(X-30,Y+70);g.stroke()}softly(g,'#ffb21f',b.x,b.y,34,0)}g.restore()}
- if(me&&!berthed)fog(z,V);if(me)rainfall();
+ if(me&&!berthed)fog(z,V);if(me)rainfall();if(me&&!berthed){g.textAlign='center';g.lineJoin='round';g.font='700 16px Rubik,sans-serif';for(const p of pops){g.globalAlpha=min(1,p.t*1.6);const X=W/2+(p.x-cam.x)*z,Y=H/2+(me.y-cam.y)*z+(p.y-me.y);g.strokeStyle='#06363f';g.lineWidth=4;g.strokeText(p.txt,X,Y);g.fillStyle=p.c;g.fillText(p.txt,X,Y)}g.globalAlpha=1}
  g.setTransform(D,0,0,D,0,0);
  if(mode!=='play')return;const arrow=(o,c,label)=>{const x=(o.x-cam.x)*z,y=(o.y-cam.y)*z;if(abs(x)<W/2-10&&abs(y)<H/2-10)return;const k=min((W/2-26)/abs(x||1),(H/2-26)/abs(y||1)),X=W/2+x*k,Y=clamp(H/2+y*k,W<700?270:26,H-112);
   g.save();g.translate(X,Y);g.rotate(Math.atan2(y,x));g.fillStyle=c;g.strokeStyle=c==='#fff'?'#06363f':'#fff';g.lineWidth=2;g.beginPath();g.moveTo(14,0);g.lineTo(-9,-10);g.lineTo(-4,0);g.lineTo(-9,10);g.closePath();g.fill();g.stroke();g.restore();
