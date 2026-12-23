@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.8 2026-12-23">
+<meta name="version" content="1.9 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Hire sailors with their own skills. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -232,6 +232,7 @@ const CAP=[80,200,450,900],MEND=[0,4,7,10],RENT=[0,8,18,32],EAT=[0,2,4,6],TILL=[
 WORLD.forEach((o,i)=>{o.i=i});{const near=WORLD.filter(o=>!o.port&&!o.tr&&o.r<125).sort((a,b)=>hypot(a.x-PORTS[0].x,a.y-PORTS[0].y)-hypot(b.x-PORTS[0].x,b.y-PORTS[0].y));near.forEach((o,k)=>o.res=['wood','stone','food','water'][k%4])}
 WORLD.forEach(o=>{if(!o.port&&!o.tr&&!o.res)o.site=1});
 /* ---------- enemy strongholds and raids ---------- */
+const PURSE=60; /* a new captain has no crew and enough gold for the two hands a sloop needs */
 const CREW=[6,10,16],NEED=[2,4,7],LANDING=60,REBUILD=480; /* berths by ship; fewest hands that can sail it; seconds ashore; seconds until a beaten stronghold is back */
 const GRIT=[0,4,5,5,6,7,7,8,8] /* defenders' toughness by level */,DEFENDERS=[0,6,8,11,14,18,21,24,27],PLUNDER=[0,250,500,850,1250,1700,2100,2500,2900];
 {const l=WORLD.filter(o=>o.site),d=o=>danger(o.x,o.y);[.27,.42,.56,.72,.9].forEach((t,i)=>{const o=l.filter(o=>o.site&&!PORTS.some(p=>hypot(p.x-o.x,p.y-o.y)<900)).sort((a,b)=>abs(d(a)-t)-abs(d(b)-t))[0];delete o.site;o.den=i+1;o.name=['Gallows Rock','Blackjaw Den','Skullwater','Serpent Nest','Dreadhold'][i];o.da=o.s})}
@@ -246,7 +247,7 @@ const RANGE=400,ARENA=1250,LOOT=15 /* seconds before loot from a sunk ship goes 
 const upCost=(u,l)=>Math.round(u.cost*1.7**l/5)*5 /* first level costs u.cost, each next one 70% more */,upMax=u=>5;
 
 /* ---------- save ---------- */
-const KEY='broadside-bay-1',blank=()=>({v:3,gold:0,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,hold:{wood:0,stone:0,food:0,water:0},crew:Array.from({length:4},()=>sailor(3)),hands:[],dens:{},raidAt:0,warned:0,base:null,camps:{},nat:{},clock:0,hint:[],wanted:0,q:{done:[],jobs:[],stat:{}},offers:[],dug:[],clues:[],relics:[],tut:null,taught:0,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
+const KEY='broadside-bay-1',blank=()=>({v:3,gold:PURSE,ship:0,own:[0],up:{},hp:1,at:0,ports:[0],heard:[],slain:[],kills:0,map:'',sea:null,hold:{wood:0,stone:0,food:0,water:0},crew:[],hands:[],dens:{},raidAt:0,warned:0,base:null,camps:{},nat:{},clock:0,hint:[],wanted:0,q:{done:[],jobs:[],stat:{}},offers:[],dug:[],clues:[],relics:[],tut:null,taught:0,load:SHIPS.map(s=>Array(s.slots).fill('std'))});
 /* first version had four ships and a chain shot upgrade: convert those saves and refund what is gone */
 function migrate(v){if(v.v===3)return v;if(v.v===2){const b=v.battle||0;v={...v,v:3,slain:[...(b>=5?['widow']:[]),...(b>=10?['king']:[])]};delete v.battle;return v}const o=v.own;v={...v,v:2,gold:v.gold+(o.includes(2)?1100:0)+(v.up?.chain?220:0),own:[...new Set(o.map(i=>[0,1,1,2][i]))],ship:[0,1,1,2][v.ship]||0,up:{...v.up}};delete v.up.chain;return migrate(v)}
 let S=blank(),muted=false;
@@ -565,7 +566,7 @@ function dock(){if(mode!=='play'||!harbour||!live(me))return;const i=PORTS.index
  if(home){const C=cap();for(const k in S.hold){const n=min(S.hold[k],C-S.base.store[k]);if(n>0){S.hold[k]-=n;S.base.store[k]+=n}}const r=Math.floor(S.base.till);if(r){S.base.till-=r;S.gold+=r;t+=` Your settlers hand over ${r} gold.`}t+=total(S.hold)>=1?' The stores are too full for the rest of your cargo.':' Your cargo is in the stores.'}
  const n=!home&&PORTS.map((p,k)=>[hypot(p.x-harbour.x,p.y-harbour.y),k]).filter(([,k])=>!S.ports.includes(k)&&!S.heard.includes(k)).sort((a,b)=>a[0]-b[0])[0];
  if(n){S.heard.push(n[1]);t+=` A sailor tells you of ${PORTS[n[1]].name}, now marked on your map.`}
- if(S.tut===6)teach(7);mode='port';S.sea=null;persist();port(t)}
+ if(S.tut===7)teach(8);mode='port';S.sea=null;persist();port(t)}
 
 /* ---------- tutorial: each step sets its scene and watches for the player doing it ---------- */
 const key=k=>`<kbd>${k}</kbd>`;
@@ -574,6 +575,7 @@ let tutAt=null,tutN=0,tutLast=0;
 function clearing(d){for(let i=0;i<40;i++){const a=me.a+(i%2?1:-1)*i*.16,q=d*(1+(i%5)*.06),x=me.x+cos(a)*q,y=me.y+sin(a)*q;if(abs(x)<HALF-200&&abs(y)<HALF-200&&!WORLD.some(o=>hypot(o.x-x,o.y-y)<o.r+110))return{x,y}}return{x:me.x+d,y:me.y}}
 const spare=k=>ships.find(s=>s.lesson===k&&live(s));
 const LESSONS=[
+ {h:'Hire a crew',port:1,t:()=>`No crew, no voyage. Your ${SHIPS[S.ship].name} needs at least ${NEED[S.ship]} hands. Each sailor has skills from 1 to 5: gunners reload faster, helmsmen turn faster, riggers handle the sails, and fighters win landings. Hire ${NEED[S.ship]}, then press Set sail.`,go(){},ok:()=>false},
  {h:'Steer your ship',t:()=>`Hold ${key('A')} or ${key('D')} to turn. Bigger ships turn slower.`,go(){tutN=0;tutLast=me.a},ok(){tutN+=abs(ad(me.a,tutLast));tutLast=me.a;return tutN>1.1}},
  {h:'Raise the sails',t:()=>`Press ${key('W')} until the sails are full. ${key('S')} lowers them to slow down.`,go(){if(me.sail===3)me.sail=1},ok:()=>me.sail===3},
  {h:'Catch the wind',t:()=>`The Wind arrow, top right, shows where it blows. Turn until your bow points the same way: that is your fastest course.`,go(){tutN=0},ok(dt){tutN=cos(ad(me.a,wind))>.75?tutN+dt:0;return tutN>1}},
@@ -595,13 +597,13 @@ let tab='ships',look=null;const TABS={ships:'Ships',crew:'Crew',guns:'Cannons',u
 const priceOf=(k,i)=>max(1,Math.round(GOODS[k].price*(.6+(abs(sin((i+1)*12.9+k.length*78.2)*43758)%1)*1.1)));
 /* your real ship lies at the pier behind the shop; "look" shows another hull there before you buy it */
 /* who is looking for a ship: better hands turn up in more dangerous waters */
-function newHands(){newJobs();const p=place(),q=p.home?2.3+blv('houses')*.4:2.2+danger(p.x,p.y)*1.6;S.hands=Array.from({length:6},(_,i)=>sailor(q+(i%3-1)*.6))}
-const asks=c=>S.crew.length<NEED[S.ship]&&S.gold<40?0:wage(c,place().home?.6:1); /* nobody is left stranded for want of a crew */
+function newHands(){newJobs();const p=place(),q=p.home?2.3+blv('houses')*.4:2.2+danger(p.x,p.y)*1.6;S.hands=Array.from({length:max(6,NEED[S.ship]-S.crew.length+3)},(_,i)=>sailor(q+(i%3-1)*.6))}
+const asks=c=>{const k=place().home?.6:1,l=S.hands.map(h=>wage(h,k)),low=min(...l);return S.crew.length<NEED[S.ship]&&S.gold<low&&wage(c,k)===low?0:wage(c,k)}; /* too poor for a minimum crew? the cheapest hand joins free, so nobody is stranded */
 function berth(){const p=place(),old=me,n=look??S.ship;clear();isles=WORLD;me=player(n);me.docked=true;me.sail=1;me.hp=max(1,me.max*(n===S.ship||S.own.includes(n)?S.hp:1));const d=p.r+88+me.len*me.beam*1.25;me.x=p.x+cos(p.da)*d;me.y=p.y+sin(p.da)*d;me.a=p.da+PI/2;
  const w=wear(me);if(w>.02){me.marks=old?.me&&old.ship===n?old.marks:[];if(!scars(me).length)me.marks=Array.from({length:4+w*16|0},()=>({u:rnd(-.4,.38),w:rnd(-.9,.9),r:rnd(.75,1.25),h:random()*w,p:random()*9}))}me.ship=n;ships=[me];wind=p.da+2.2}
 const portView=()=>{const wide=W>820,pw=wide?min(600,W*.54):0,ph=wide?0:H*.64,vw=W-pw,vh=H-ph,z=clamp(min(vw,vh)*(wide?.66:.8)/(me.len*1.25),1,4.2);return{z,x:me.x+pw/2/z,y:me.y+ph/2/z}};
 let ashore=false;
-function port(text){if(!ashore){ashore=true;newHands();tab='ships';look=null;slot=0}mode='port';calm();for(const i of['hud','title','paused','map'])$(i).hidden=true;$('port').hidden=false;questTick();berth();if(text)$('news').textContent=text;if(news.length){$('news').textContent=[$('news').textContent,...news].join(' ')+'.';news=[]}$('tip').hidden=!lesson()?.port;if(lesson()?.port)$('tip').innerHTML=lesson().t();
+function port(text){if(!ashore){ashore=true;newHands();tab=S.crew.length<NEED[S.ship]?'crew':'ships';look=null;slot=0}mode='port';calm();for(const i of['hud','title','paused','map'])$(i).hidden=true;$('port').hidden=false;questTick();berth();if(text)$('news').textContent=text;if(news.length){$('news').textContent=[$('news').textContent,...news].join(' ')+'.';news=[]}$('tip').hidden=!lesson()?.port;if(lesson()?.port)$('tip').innerHTML=lesson().t();
  const at=place(),home=at.home,short=NEED[S.ship]-S.crew.length;$('sailout').disabled=short>0;$('sailout').textContent=short>0?`Hire ${short} more crew`:'Set sail';const tabs=home?HOME:TABS;if(!tabs[tab])tab=Object.keys(tabs)[0];$('pname').textContent=at.name;$('pg').textContent=S.gold+' gold';
  const full=player().max,fix=repairCost();const mend=MEND[blv('yard')],wood=mend?Math.ceil((1-S.hp)*full/mend):0;$('rep').innerHTML=home?`<b>Hull ${Math.round(full*S.hp)} / ${full}</b><div><i style="width:${S.hp*100}%"></i></div>${mend?`<button data-mend="1" ${S.hp>.999||have('wood')<1?'disabled':''}>${S.hp>.999?'Fully repaired':`Repair for ${min(wood,max(1,have('wood')))} wood`}</button>`:'<span style="font-size:15px">Build a boatyard to repair here</span>'}`:`<b>Hull ${Math.round(full*S.hp)} / ${full}</b><div><i style="width:${S.hp*100}%"></i></div><button data-repair="1" ${!fix||!S.gold?'disabled':''}>${!fix?'Fully repaired':S.gold<fix?`Repair ${S.gold} gold's worth`:`Repair for ${fix}`}</button>${S.wanted?`<button data-fine="1" ${S.gold<fine()?'disabled':''}>Bribe the Crown for ${fine()}</button>`:''}`;
  $('tabs').innerHTML=Object.entries(tabs).map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
@@ -971,7 +973,7 @@ addEventListener('keyup',e=>{if(HOLD[e.code])keys[HOLD[e.code]]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 const calm=()=>{for(const k in keys)keys[k]=0};
 function pause(){if(mode!=='play')return;calm();mode='paused';$('paused').hidden=false;$('resume').focus()}
-function openMap(){if(mode!=='play')return;calm();mode='map';if(S.tut===8){S.taught=1;teach(99);persist();say('Press J to see your quests')}$('map').hidden=false;$('hud').hidden=true;chart($('big'),1);$('shut').focus()}
+function openMap(){if(mode!=='play')return;calm();mode='map';if(S.tut===9){S.taught=1;teach(99);persist();say('Press J to see your quests')}$('map').hidden=false;$('hud').hidden=true;chart($('big'),1);$('shut').focus()}
 cv.addEventListener('click',e=>{if(mode!=='port')return;const v=portView(),x=(e.clientX-W/2)/v.z+v.x-me.x,y=(e.clientY-H/2)/v.z+v.y-me.y,u=x*cos(me.a)+y*sin(me.a),w=-x*sin(me.a)+y*cos(me.a);if(abs(u)<me.len*.5&&abs(w)<me.len*.45){look=null;tab='guns';slot=clamp(Math.floor((u/(me.len*.62)+.5)*S.load[S.ship].length),0,S.load[S.ship].length-1);port()}});
 $('mini').onclick=openMap;$('shut').onclick=()=>resume();$('shutlog').onclick=()=>resume();$('quests').addEventListener('click',e=>{const b=e.target.closest('[data-drop]');if(b){S.q.jobs.splice(+b.dataset.drop,1);store();$('quests').innerHTML=questList()}});$('dock').onclick=()=>dock();$('act').onclick=()=>{act();$('act').blur()};
 function resume(){mode='play';$('paused').hidden=$('map').hidden=$('log').hidden=true;$('hud').hidden=false;document.activeElement?.blur()}
@@ -981,11 +983,14 @@ const saveVol=()=>{try{localStorage.setItem(KEY+'-volume',JSON.stringify(VOL));l
 document.querySelectorAll('[data-vol]').forEach(e=>{e.oninput=()=>{const k=e.dataset.vol;VOL[k]=+e.value;if(k==='music')tuneOn=VOL.music>0;else if(bus)bus.gain.setTargetAtTime(level('game'),ac.currentTime,.03);sliders()};e.onchange=()=>{saveVol();if(e.dataset.vol==='game')ding()}});sliders();
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(me)persist()}});
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
-const played=()=>S.kills>0||S.gold>0||S.ports.length>1||S.own.length>1||!!S.sea;
-$('start').onclick=()=>{if(!S.taught&&S.tut===null)S.tut=0;/* first time here, or never finished the tutorial */return S.sea||!played()?setSail():port('Welcome back, captain.')};
+const played=()=>S.kills>0||S.crew.length>0||S.gold>PURSE+60||S.ports.length>1||S.own.length>1||!!S.sea;
+const enough=()=>S.crew.length>=NEED[S.ship],firstLesson=()=>enough()?1:0;
+/* a new captain steps ashore at Gull's Rest to find a crew */
+function begin(){if(S.sea&&enough())return setSail();port(played()?'Welcome back, captain.':"The sloop is yours. Now find someone to sail her.");if(!played()){const l=S.hands.map(h=>wage(h)).sort((a,b)=>a-b);S.gold=max(S.gold,l[0]+l[1]);port()}}
+$('start').onclick=()=>{if(!S.taught&&S.tut===null)S.tut=firstLesson();/* first time here, or never finished the tutorial */begin()};
 $('tskip').onclick=()=>{S.taught=1;teach(99);persist();say('Press J to see your quests')};
-$('learn').onclick=()=>{S.tut=0;S.sea?setSail():(S.hp=max(S.hp,.4),setSail())};
-$('fresh').onclick=()=>{const b=$('fresh');if(b.dataset.sure){S=blank();S.tut=0;loadBase();loadMap();store();setSail()}else{b.dataset.sure=1;b.textContent='Erase my save and start over'}};
+$('learn').onclick=()=>{S.tut=firstLesson();S.hp=max(S.hp,.4);S.tut?setSail():port('Find a crew first.')};
+$('fresh').onclick=()=>{const b=$('fresh');if(b.dataset.sure){S=blank();S.tut=0;loadBase();loadMap();store();begin()}else{b.dataset.sure=1;b.textContent='Erase my save and start over'}};
 
 /* ---------- version: stamped by release.sh, and checked against GitHub on the live site so every push counts ---------- */
 {const show=(n,d)=>document.querySelectorAll('.ver').forEach(e=>e.textContent=`Version ${n} (${new Date(d+'T12:00').toLocaleDateString('en-CA',{day:'numeric',month:'short',year:'numeric'})})`),[n,d]=document.querySelector('meta[name=version]').content.split(' ');show(n,d);
