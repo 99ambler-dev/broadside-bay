@@ -17,7 +17,7 @@ You can also open `index.html` in any modern browser. To turn on GitHub Pages:
 3. Under **Build and deployment**, choose **Deploy from a branch**, pick your main branch and the `/ (root)` folder, and save.
 4. After a minute or so, the game is live at `https://99ambler-dev.github.io/broadside-bay/`.
 
-New players get a short hands-on tutorial on their first voyage. Returning players can replay it from the title screen.
+A short hands-on tutorial starts on your first voyage. You can replay it from the title screen.
 
 ## Controls
 
@@ -31,7 +31,7 @@ New players get a short hands-on tutorial on their first voyage. Returning playe
 | M | Map |
 | P or Esc | Pause |
 
-Phones and tablets get on-screen buttons.
+Made for desktop browsers with a keyboard.
 
 ## Change the game
 
@@ -45,5 +45,7 @@ The numbers are in plain tables near the top of the script in `index.html`:
 - `PORTS`, `LAIRS`, `WATERS`: harbour positions, boss positions, and which enemies sail where
 - `VIEW`: how far you can see through the fog
 - `SINK`, `WRECK`: how long wrecks float and how much they hurt
+- `LOOT`: how long dropped loot floats
+- `SHOAL`, `GRIND`: how near land is too near, and how fast it damages ships
 
 Progress is saved in the player's own browser. The sea is drawn with WebGL 2 and falls back to a simpler look where that is unavailable. The fonts load from Google Fonts, and the game falls back to standard fonts when offline.
