@@ -7,6 +7,8 @@ To dig, sail beside an island marked with a red X and furl your sails.
 - **Base:** gather wood, stone, food and fresh water from resource islands, found a base on an empty island, raise buildings and set up supply camps
 - **Raids:** silence the cannon towers of enemy strongholds and land your crew, and defend your own base from raiding parties
 - **Crew:** hire sailors whose gunnery, helm, rigging and fighting skills change how the ship handles
+- **Outfitting:** place every cannon, armour plate and store on your ship by hand, within its weight limit
+- **Weapons:** new cannons unlock through quests, and research at your base improves them
 - **Quests:** a story chain, side goals and repeatable jobs in port
 - **Weather:** rain, fog, calms, storms with lightning, and whirlpools
 
@@ -33,6 +35,7 @@ A short hands-on tutorial starts on your first voyage. You can replay it from th
 | W / S or up / down | Raise or lower sails |
 | Space | Fire the side facing the nearest enemy |
 | Q / E | Fire the port or starboard side |
+| F | Fire the bow and stern guns |
 | Enter | Dock, when inside a harbour ring |
 | B | Found a base, build a camp, or land the crew |
 | Mouse wheel, or + / - | Zoom |
@@ -53,6 +56,8 @@ The numbers are in plain tables near the top of the script in `index.html`:
 - `CREW`, `NEED`, `SKILLS`: berths, minimum crew and sailor skills
 - `DEFENDERS`, `GRIT`, `PLUNDER`, `PARTIES`: strongholds and raiding parties
 - `QUESTS`, `SKIES`: quests and weather
+- `MOUNTS`, `BEARS`, `SHOT`, `BAYS`, `PLATE`: gun mounts, weight limits, ammunition, below-deck fittings and armour
+- `UNLOCK`, `LAB`: which quest unlocks each cannon, and weapon research
 - `UPS`: upgrades and their first-level prices
 - `RELICS`: the special item each port sells
 - `FOES`: enemy ships, merchants and bosses, and the gold they drop
