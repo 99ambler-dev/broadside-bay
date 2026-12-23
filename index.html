@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.7 2026-12-23">
+<meta name="version" content="1.8 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Hire sailors with their own skills. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -168,7 +168,7 @@ const GUNS={
  long:{name:'Long nine',cost:170,dmg:12,rel:3.3,range:600,spd:560,r:3.8,w:2.8,l:.95,c:'#3f5a63',txt:'Hits from far outside normal range.'},
  carr:{name:'Carronade',cost:230,dmg:20,rel:3.6,range:240,spd:390,r:5.4,w:5,l:.45,c:'#7d1f2a',txt:'Devastating, but only up close.'},
  chain:{name:'Chain gun',cost:50,dmg:3.5,rel:2.8,range:380,spd:410,r:2.6,w:3.4,l:.6,c:'#e9f4f2',chain:1,txt:'Shreds sails to slow a ship down.'},
- mortar:{name:'Mortar',cost:380,dmg:26,rel:5,range:520,spd:300,r:5,w:6,l:.35,c:'#3a2b52',lob:70,txt:'Lobs shells over islands. They always fly the full range and explode only there.'}};
+ mortar:{name:'Mortar',cost:380,dmg:26,rel:5,range:520,spd:300,r:5,w:6,l:.35,c:'#3a2b52',lob:70,txt:'Lobs shells over islands. Fire at any time: they pass over everything and explode only at full range.'}};
 const UPS=[
  {id:'hull',cost:80,name:'Hull plating',per:.15,txt:'+15% hull strength'},
  {id:'sail',cost:60,name:'Finer canvas',per:.07,txt:'+7% top speed'},
@@ -343,7 +343,7 @@ function lead(s,o,sp){const t=hypot(o.x-s.x,o.y-s.y)/sp;return[o.x+cos(o.a)*o.v*
 function aimOff(s,o,side,sp=430){const[x,y]=lead(s,o,sp);return ad(Math.atan2(y,x),s.a+side*PI/2)}
 /* every loaded gun on that side fires; guns that cannot reach the target hold their shot */
 function fire(s,side){if(s.sink)return false;const cd=s.cd[side],o=mark(s,(o,q)=>q<s.reach*1.12&&abs(aimOff(s,o,side))<.5),d=o?hypot(o.x-s.x,o.y-s.y):0;let n=0;
- s.load.forEach((k,i)=>{const G=GUNS[k];if(cd[i]>0||(o&&(d>G.range*1.12||G.lob&&d<G.range-G.lob-25)))return;/* mortars wait for a target near full range */cd[i]=G.rel/rateOf(s);
+ s.load.forEach((k,i)=>{const G=GUNS[k];if(cd[i]>0||(o&&!G.lob&&d>G.range*1.12))return;/* mortars fire at any time, and burst only at full range */cd[i]=G.rel/rateOf(s);
   queue.push({s,side,i,G,off:o?clamp(aimOff(s,o,side,G.spd),-.38,.38):0,d:o?hypot(...lead(s,o,G.spd)):G.range*.7,t:n++*.045+random()*.03})});return n>0}
 function launch(q){const{s,side,i,G}=q;if(s.sink)return;const u=((i+.5)/s.guns-.5)*s.len*.62,w=s.len*s.beam,c=cos(s.a),n=sin(s.a),x=s.x+c*u-n*w*side,y=s.y+n*u+c*w*side,a=s.a+side*PI/2+q.off+rnd(-.055,.055),t=(G.lob?G.range-w:G.range*rnd(.93,1.08))/G.spd;
  balls.push({x,y,vx:cos(a)*G.spd,vy:sin(a)*G.spd,t,m:t,s,G});
