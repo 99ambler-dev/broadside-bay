@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.41 2026-12-23">
+<meta name="version" content="1.42 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -462,14 +462,16 @@ function nearest(s,test,any){let b,d=1e9;for(const o of ships)if(live(o)&&o!==s&
 /* aim: where shot of speed sp fired now would meet ship o */
 function lead(s,o,sp){const t=hypot(o.x-s.x,o.y-s.y)/sp;return[o.x+cos(o.a)*o.v*t-s.x,o.y+sin(o.a)*o.v*t-s.y]}
 function aimOff(s,o,side,sp=430){const[x,y]=lead(s,o,sp);return ad(Math.atan2(y,x),s.a+DIR[side])}
+/* while the squid holds on, guns are trained on its arms: the nearest live one on their own side; bow and stern guns take whichever is closest */
+const gripped=s=>s.me&&!!squid?.arms&&!squid.go,armFor=(side,x,y)=>{let b,d=1e9;for(const a of squid.arms)if(!a.dead&&(abs(side)>1||a.e===side)){const q=hypot(a.x-x,a.y-y);if(q<d){d=q;b=a}}return b};
 /* every loaded gun on that side fires; guns that cannot reach the target hold their shot */
 function fire(s,side){if(s.sink)return false;const o=mark(s,(o,q)=>q<s.reach*1.12&&abs(aimOff(s,o,side))<.5),d=o?hypot(o.x-s.x,o.y-s.y):0;let n=0;
- for(const m of s.mounts){const G=m.G;if(m.side!==side||m.cd>0||(o&&!G.lob&&d>G.range*1.12))continue;/* mortars fire at any time, and burst only at full range */m.cd=G.rel/rateOf(s);m.shot=time;if(s.me)S.ammo=max(0,S.ammo-(G.lob?2:m.k==='swift'?.5:1));
+ for(const m of s.mounts){const G=m.G;if(m.side!==side||m.cd>0||(o&&!gripped(s)&&!G.lob&&d>G.range*1.12))continue;/* mortars fire at any time, and burst only at full range */m.cd=G.rel/rateOf(s);m.shot=time;if(s.me)S.ammo=max(0,S.ammo-(G.lob?2:m.k==='swift'?.5:1));
   queue.push({s,m,G,off:o?clamp(aimOff(s,o,side,G.spd),-.38,.38):0,t:n++*.045+random()*.03})}
  if(s.me&&n&&!S.ammo&&!s.dry){s.dry=1;say('Out of shot! Reloading is slow until you restock')}return n>0}
 /* fires every battery that bears on the nearest target */
-function fireAll(s){const o=mark(s,(o,q)=>q<s.reach*1.12);if(!o)return fire(s,1);let any=0;for(const side of[-1,1,2,3])if(abs(aimOff(s,o,side))<.5)any=fire(s,side)||any||1;if(!any)fire(s,ad(Math.atan2(o.y-s.y,o.x-s.x),s.a)<0?-1:1)}
-function launch(q){const{s,m,G}=q;if(s.sink)return;const c=cos(s.a),n=sin(s.a),x=s.x+c*m.mu-n*m.mw,y=s.y+n*m.mu+c*m.mw,a=s.a+DIR[m.side]+q.off+rnd(-.055,.055),t=(G.lob?G.range-(abs(m.side)===1?abs(m.mw):abs(m.mu)):G.range*rnd(.93,1.08))/G.spd;
+function fireAll(s){if(gripped(s)){let any=0;for(const side of[-1,1,2,3])if(armFor(side,s.x,s.y))any=fire(s,side)||any;return any}const o=mark(s,(o,q)=>q<s.reach*1.12);if(!o)return fire(s,1);let any=0;for(const side of[-1,1,2,3])if(abs(aimOff(s,o,side))<.5)any=fire(s,side)||any||1;if(!any)fire(s,ad(Math.atan2(o.y-s.y,o.x-s.x),s.a)<0?-1:1)}
+function launch(q){const{s,m,G}=q;if(s.sink)return;const c=cos(s.a),n=sin(s.a),x=s.x+c*m.mu-n*m.mw,y=s.y+n*m.mu+c*m.mw,arm=!G.lob&&gripped(s)&&armFor(m.side,x,y),a=arm?Math.atan2(arm.y-y,arm.x-x):s.a+DIR[m.side]+q.off+rnd(-.055,.055),t=(G.lob?G.range-(abs(m.side)===1?abs(m.mw):abs(m.mu)):G.range*rnd(.93,1.08))/G.spd;
  balls.push({x,y,vx:cos(a)*G.spd,vy:sin(a)*G.spd,t,m:t,s,G});
  for(let j=0;j<4;j++)bits.push({x,y,vx:cos(a)*rnd(15,80)+rnd(-12,12),vy:sin(a)*rnd(15,80)+rnd(-12,12),t:rnd(.5,1.1),m:1.1,r:rnd(1,2)*G.r,c:'#fff',g:9});
  bits.push({x,y,vx:0,vy:0,t:.09,m:.09,r:G.r*2.1,c:'#ffd23f',g:0});boom((s.me?1000:600)-G.r*90,.3+G.r*.04,(s.me?.05:.025)*G.r,s)}
@@ -509,19 +511,22 @@ function whirl(dt){for(const w of pools){w.t-=dt;w.k=min(1,w.k+dt/5,w.t/6)}pools
 let squid=null,squidT=rnd(200,380);
 const HUNT=[300,560],GRIP=42; /* seconds between attacks; how long it holds on */
 function rouse(){squid={t:0,x:me.x,y:me.y,a:rnd(0,TAU),go:0,s:random()*9};boom(90,1.6,.35);say('Something huge is moving under the keel')}
-function seize(){const hp=(11+capt().l)*[1,1.2,1.25][S.ship];squid.arms=[-1,1].flatMap(e=>[-.34,.02,.36].map((u,i)=>({e,u,hp,max:hp,cd:rnd(1.6,4)+i*.5,hit:0,up:0,slap:0,s:random()*9,x:me.x,y:me.y})));squid.t=0;boom(70,1.4,.5);me.v*=.4;say('A giant squid has the ship!')}
+function seize(){const hp=(11+capt().l)*[1,1.2,1.25][S.ship]+.95*me.dmg*me.mounts.reduce((v,m)=>v+(m.G.lob?0:m.G.dmg/m.G.rel),0);/* a ship with more guns gets a tougher fight */squid.arms=[-1,1].flatMap(e=>[-.34,.02,.36].map((u,i)=>({e,u,hp,max:hp,cd:rnd(1.6,4)+i*.5,hit:0,up:0,slap:0,s:random()*9,x:me.x,y:me.y})));squid.t=0;boom(70,1.4,.5);me.v*=.4;say('A giant squid has the ship!')}
 function prey(){return S.tut===null&&(capt().l>1||S.kills>2)&&!harbour&&!raid&&!siege&&!line&&!pools.some(w=>hypot(w.x-me.x,w.y-me.y)<w.r+200)&&!WORLD.some(o=>hypot(o.x-me.x,o.y-me.y)<o.r+(o.port||o.home||o.den?700:320))}
+const bears=e=>me.mounts.some(m=>m.side===e&&!m.G.lob)||!me.mounts.some(m=>abs(m.side)===1&&!m.G.lob)&&me.mounts.some(m=>abs(m.side)>1&&!m.G.lob);/* can any cannon hit an arm on that side? */
 function kraken(dt){if(!squid){if(prey()&&(squidT-=dt)<=0){squidT=rnd(...HUNT);rouse()}return}
  const q=squid;q.t+=dt;if(q.go){q.go+=dt;q.x+=cos(q.a)*-46*dt;q.y+=sin(q.a)*-46*dt;for(const a of q.arms||[])a.up=max(0,a.up-dt*1.3);if(q.go>3.5)squid=null;return}
  if(!live(me)||harbour){q.go=.01;return}
  if(!q.arms){const k=min(1,dt*(.8+q.t*.5)),b=q.s+q.t*1.15,R=max(0,150-q.t*24),X=me.x+cos(b)*R,Y=me.y+sin(b)*R;q.a+=ad(Math.atan2(Y-q.y,X-q.x),q.a)*min(1,dt*3);q.x+=(X-q.x)*k;q.y+=(Y-q.y)*k;if(q.t>6.2)seize();return}
  q.x+=(me.x-q.x)*min(1,dt*4);q.y+=(me.y-q.y)*min(1,dt*4);q.a+=ad(me.a+.5,q.a)*min(1,dt*2);const live2=q.arms.filter(a=>!a.dead);me.v-=me.v*min(1,1.7*live2.length/6*dt);me.a+=sin(time*2.2)*.05*dt*live2.length;
- for(const a of q.arms){const w=me.len*me.beam+30,u=a.u*max(me.len,70),c=cos(me.a),n=sin(me.a);a.x=me.x+c*u-n*a.e*w;a.y=me.y+n*u+c*a.e*w;a.hit=max(0,a.hit-dt);if(a.dead){a.up=max(0,a.up-dt*1.6);continue}a.up=min(1,a.up+dt*1.5);
+ for(const a of q.arms){const w=me.len*me.beam+30,u=a.u*max(me.len,70),c=cos(me.a),n=sin(me.a);a.x=me.x+c*u-n*a.e*w;a.y=me.y+n*u+c*a.e*w;a.hit=max(0,a.hit-dt);if(a.dead){a.up=max(0,a.up-dt*1.6);continue}
+  /* an arm no gun can reach lets go and takes hold again on the side that has guns */if(a.over){a.up-=dt*1.6;if(a.up<=0){a.up=0;a.over=0;a.e*=-1}continue}if(!a.slap&&a.up>=1&&!bears(a.e)&&bears(-a.e)&&q.arms.filter(b=>!b.dead&&b.e===-a.e&&b.u===a.u).length<1){a.over=1;continue}
+  a.up=min(1,a.up+dt*1.5);
   if(a.slap){const was=a.slap;a.slap+=dt;if(was<.62&&a.slap>=.62){hurt(me,me.max*.013*(1-.15*me.arm[a.e<0?'port':'star']),a.u,a.e*.55);splinters(me.x+c*u,me.y+n*u,9,'#c98d55');boom(160,.5,.35,me)}if(a.slap>1.15){a.slap=0;a.cd=rnd(2.4,4.6)}}else if(a.up>=1&&(a.cd-=dt)<=0)a.slap=.001}
  if(!live2.length){q.go=.01;stat('squid');const g0=(70+danger(me.x,me.y)*190)*(1+.05*capt().l);for(let i=0;i<4;i++){const b=me.a+i*1.6+.8,l=me.len*.5+46;crates.push({x:me.x+cos(b)*l,y:me.y+sin(b)*l,g:Math.round(g0*rnd(.3,.45)),heal:0,t:20,p:random()*6})}const f=min(12,room());S.hold.food+=f;gain(150,'gun');say(f>=1?`The squid lets go! Gold floats up, and ${Math.floor(f)} food is hauled aboard`:'The squid lets go! Gold floats up');persist()}
  else if(q.t>GRIP){q.go=.01;say('The squid sinks back into the deep')}}
 /* damage to the arms near a shot; returns whether it struck one */
-function sever(x,y,R,d){let k=0;for(const a of squid?.arms||[])if(!a.dead&&!squid.go&&hypot(a.x-x,a.y-y)<R){k=1;a.hp-=d;a.hit=.18;for(let j=0;j<7;j++)bits.push({x,y,vx:rnd(-70,70),vy:rnd(-70,70),t:rnd(.4,.8),m:.8,r:rnd(2,4),c:'#59646a',g:5});if(a.hp<=0){a.dead=1;a.slap=0;boom(240,.8,.4);pops.push({x:a.x,y:a.y-20,t:1.6,txt:'Arm severed',c:'#ffb8a8'})}}return k}
+function sever(x,y,R,d,one){let k=0;const l=(squid?.arms||[]).filter(a=>!a.dead);if(one)l.sort((a,b)=>hypot(a.x-x,a.y-y)-hypot(b.x-x,b.y-y)).splice(1);/* a ball strikes one arm, a mortar burst strikes all in reach */for(const a of l)if(!a.dead&&!squid.go&&hypot(a.x-x,a.y-y)<R){k=1;a.hp-=d;a.hit=.18;for(let j=0;j<7;j++)bits.push({x,y,vx:rnd(-70,70),vy:rnd(-70,70),t:rnd(.4,.8),m:.8,r:rnd(2,4),c:'#59646a',g:5});if(a.hp<=0){a.dead=1;a.slap=0;boom(240,.8,.4);pops.push({x:a.x,y:a.y-20,t:1.6,txt:'Arm severed',c:'#ffb8a8'})}}return k}
 const reef=(l,v)=>{const i=clamp(Math.floor(v),0,2);return l[i]+(l[i+1]-l[i])*(v-i)};
 /* follows its line and nothing else; anything hostile that comes within its arcs is fired on */
 /* the widest clear ring round a stronghold, and the next spot to steer for along it */
@@ -594,7 +599,7 @@ function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
  for(const q of queue)if((q.t-=dt)<=0){launch(q);q.done=1}queue=queue.filter(q=>!q.done);
  for(const b of balls){b.x+=b.vx*dt;b.y+=b.vy*dt;b.t-=dt;
   if(b.G.lob){if(b.t<=0){b.hit=1;blast(b);if(b.s.me)sever(b.x,b.y,b.G.lob,b.G.dmg*b.s.dmg)}continue}
-  if(squid?.arms&&b.s.me&&sever(b.x,b.y,30,b.G.dmg*b.s.dmg)){boom(700,.2,.15,b);b.t=0;b.hit=1;continue}
+  if(squid?.arms&&b.s.me&&sever(b.x,b.y,30,b.G.dmg*b.s.dmg,1)){boom(700,.2,.15,b);b.t=0;b.hit=1;continue}
   for(const s of ships)if(!s.sink&&hits(b.s,s)){const dx=b.x-s.x,dy=b.y-s.y,c=cos(s.a),n=sin(s.a),u=(dx*c+dy*n)/(s.len*.52),w=(-dx*n+dy*c)/(s.len*s.beam*1.2);
    if(u*u+w*w<1){const rake=!s.tower&&abs(cos(ad(Math.atan2(b.vy,b.vx),s.a)))>.86;let d=b.G.dmg*b.s.dmg*rnd(.85,1.15)*(rake?1.6:1);
     if(s.me){const z=u>.55?'bow':u<-.55?'stern':w<0?'port':'star';d*=1-.15*s.arm[z]}if(b.G.chain)s.rig=max(.1,s.rig-7*b.G.chain/s.len);s.angry=time+9;wrong(s,b.s);if(b.s.me){crime(s);s.byMe=1;if(has('ember'))s.burn=4}hurt(s,d,u*.5,w);splinters(b.x,b.y,rake?9:5,b.G.chain?'#fff':'#c98d55');boom(1100,.15,.1,b);
