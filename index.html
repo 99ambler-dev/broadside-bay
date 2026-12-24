@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.42 2026-12-23">
+<meta name="version" content="1.43 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -455,6 +455,15 @@ const team=s=>s.me||s.team?1:0,live=s=>!s.sink;
    a merchant only ever shoots back at whoever has just shot at it */
 function hostile(a,b){if(!me)return team(a)!==team(b);const A=a.fac,B=b.fac;if(A===B)return false;if(A==='merchant')return(a.grudge?.[B]||0)>time;if(B==='merchant')return A==='corsair'||!!a.me&&!!b.wronged;if((a.sov||b.sov)&&(a.tower||b.tower))return false;return true}
 const wrong=(s,by)=>{if(s.fac==='merchant')(s.grudge||={})[by.fac]=time+75};
+/* hull shapes: a spine and a thickness. A whole ship is one; a wreck is two halves, swinging apart exactly as render() draws them */
+const spine=s=>{const c=cos(s.a),n=sin(s.a),r=s.len*s.beam*.9,h=s.len*.5-r;return[{x0:s.x-c*h,y0:s.y-n*h,x1:s.x+c*h,y1:s.y+n*h,r}]},
+ halves=s=>{const k=1-(1-s.sink)**2,L=s.len,r=L*s.beam*.85*(1-k*.25),c=cos(s.a),n=sin(s.a);return[-1,1].map(e=>{const f=1-k*.35,b=e*k*.55,P=u=>{const x=e*k*L*.22+cos(b)*u*f,y=sin(b)*u*f;return[s.x+c*x-n*y,s.y+n*x+c*y]},[x0,y0]=P(e*r*.8),[x1,y1]=P(e*(L*.5-r));return{x0,y0,x1,y1,r}})};
+/* nearest points of two spines */
+function between(A,B){const at=(x,y,S)=>{const dx=S.x1-S.x0,dy=S.y1-S.y0,t=clamp(((x-S.x0)*dx+(y-S.y0)*dy)/(dx*dx+dy*dy||1),0,1);return[S.x0+dx*t,S.y0+dy*t]};
+ const ax=A.x1-A.x0,ay=A.y1-A.y0,bx=B.x1-B.x0,by=B.y1-B.y0,D=ax*by-ay*bx;if(D){const t=((B.x0-A.x0)*by-(B.y0-A.y0)*bx)/D,u=((B.x0-A.x0)*ay-(B.y0-A.y0)*ax)/D;if(t>=0&&t<=1&&u>=0&&u<=1){const x=A.x0+ax*t,y=A.y0+ay*t;return[0,x,y,x,y]}}
+ let m=[1e9];for(const[x,y]of[[A.x0,A.y0],[A.x1,A.y1]]){const[p,q]=at(x,y,B),d=hypot(p-x,q-y);if(d<m[0])m=[d,x,y,p,q]}for(const[x,y]of[[B.x0,B.y0],[B.x1,B.y1]]){const[p,q]=at(x,y,A),d=hypot(p-x,q-y);if(d<m[0])m=[d,p,q,x,y]}return m}
+/* how a ship lies against a wreck: the gap (below 0 when they overlap), which way is out, and where they meet */
+function touch(o,w){const[A]=spine(o);let g={gap:1e9};for(const B of halves(w)){const[d,x,y,p,q]=between(A,B),gap=d-A.r-B.r;if(gap<g.gap){let nx=x-p,ny=y-q;if(d<.01){nx=o.x-(B.x0+B.x1)/2;ny=o.y-(B.y0+B.y1)/2}const l=hypot(nx,ny)||1;nx/=l;ny/=l;g={gap,nx,ny,x:p+nx*B.r,y:q+ny*B.r}}}return g}
 const hits=(a,b)=>a!==b&&(a.me||hostile(a,b));
 /* the player aims at enemies first, and at peaceful ships only when no enemy is in the way */
 const mark=(s,test)=>nearest(s,test)||(s.me?nearest(s,test,1):undefined);
@@ -589,10 +598,12 @@ function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
    if(q<m){s.x=i.x+dx/q*m;s.y=i.y+dy/q*m;if(s.v>45){hurt(s,s.v*.06);boom(200,.3,.2,s);if(s.me)say('Aground!')}s.v*=.4}}
   if(s.burn>0){s.burn-=dt;hurt(s,3.2*dt*me.dmg,rnd(-.4,.4),rnd(-.8,.8),1)}
   s.wake-=dt*s.v;if(s.wake<0&&!off&&bits.length<1300){s.wake=8;for(const e of[-1,1])bits.push({x:s.x-cos(s.a)*s.len*.42-sin(s.a)*e*s.len*.1,y:s.y-sin(s.a)*s.len*.42+cos(s.a)*e*s.len*.1,vx:-sin(s.a)*e*9,vy:cos(s.a)*e*9,t:1.9,m:1.9,r:s.len*.06,c:'#d8fbf6',g:4,low:1})}}
- for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){const a=ships[i],b=ships[j];if(a.sink&&b.sink||a.tower||b.tower)continue;const dx=b.x-a.x,dy=b.y-a.y,q=hypot(dx,dy)||1,m=a.r+b.r;if((a.me||b.me)&&(a.sink||b.sink)&&q>(a.len+b.len)*.5+12)(a.me?b:a).struck=0;/* fully clear of the wreck: the next blow counts again */if(q>=m)continue;const nx=dx/q,ny=dy/q;
-  if(a.sink||b.sink){/* running into a sinking wreck */
-   const o=a.sink?b:a,w=a.sink?a:b,e=a.sink?1:-1;if(w.sink>.92||o.sov)continue;/* the flagship ploughs straight through wrecks */o.x+=nx*(m-q)*e;o.y+=ny*(m-q)*e;
-   /* your own ship is hurt when it first runs into a wreck; lying against it or drifting on it does no more harm until you have sailed fully clear and come back */const first=!w.struck;if(o.me)w.struck=1;if(o.me?first&&o.v>12&&time>(o.ram||0):time>(o.ram||0)){o.ram=time+(o.me?.2:2.5);o.v*=.3;splinters(o.x-nx*o.r*e,o.y-ny*o.r*e,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-nx*e,-ny*e))}continue}
+ for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){const a=ships[i],b=ships[j];if(a.sink&&b.sink||a.tower||b.tower)continue;const dx=b.x-a.x,dy=b.y-a.y,q=hypot(dx,dy)||1,m=a.r+b.r;
+  if(a.sink||b.sink){/* running into a sinking wreck: hull against broken hull, just as they are drawn */
+   const o=a.sink?b:a,w=a.sink?a:b;if(o.sov)continue;/* the flagship ploughs straight through wrecks */if(w.sink>.88||q>(a.len+b.len)*.62){if(o.me)w.struck=0;continue}
+   const t=touch(o,w);if(t.gap>18&&o.me)w.struck=0;/* fully clear of the wreck: the next blow counts again */if(t.gap>=0)continue;const push=min(-t.gap,240*dt);o.x+=t.nx*push;o.y+=t.ny*push;
+   /* your own ship is hurt when it first runs into a wreck; lying against it or drifting on it does no more harm until you have sailed fully clear and come back */const first=!w.struck;if(o.me)w.struck=1;if(o.me?first&&o.v>12&&time>(o.ram||0):time>(o.ram||0)){o.ram=time+(o.me?.2:2.5);o.v*=.3;splinters(t.x,t.y,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-t.nx,-t.ny))}continue}
+  if(q>=m)continue;const nx=dx/q,ny=dy/q;
   const p=(m-q)/2,hit=(cos(a.a)*a.v-cos(b.a)*b.v)*nx+(sin(a.a)*a.v-sin(b.a)*b.v)*ny;{const u=a.sov?0:b.sov?2:1;a.x-=nx*p*u;a.y-=ny*p*u;b.x+=nx*p*(2-u);b.y+=ny*p*(2-u)}
   /* ramming: the harder the impact the worse, and the same for both ships unless an armoured bow takes the blow */
   if((hostile(a,b)&&!a.sov&&!b.sov||a.me||b.me)&&hit>35&&time>max(a.ram||0,b.ram||0)){a.ram=b.ram=time+1.5;const d=6+hit*.12;wrong(a,b);wrong(b,a);if(a.me||b.me){const n=a.me?b:a;crime(n);n.byMe=1}const bash=(s,x,y)=>s.ramK&&cos(s.a)*x+sin(s.a)*y>.7?s.ramK:1;hurt(a,d*guard(a,nx,ny)*bash(b,-nx,-ny)*(1-(bash(a,nx,ny)-1)/3));hurt(b,d*guard(b,-nx,-ny)*bash(a,nx,ny)*(1-(bash(b,-nx,-ny)-1)/3));splinters((a.x+b.x)/2,(a.y+b.y)/2,16,'#c98d55');boom(250,.4,.3,a)}a.v*=.97;b.v*=.97}
@@ -1729,7 +1740,7 @@ function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={STORY,storyTick,course,get talk(){return talk},hostile2:(a,b)=>hostile(a,b),get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,whale,gain,capt,points,needXp,handLv,handNeed,wage,rouse,get squid(){return squid},set squidT(v){squidT=v},prey,CHESTS,PERKS,NEED,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,CHEST,ringOf,GROUNDS,FISH,cast,get line(){return line},GUNS,DECKS,fire,weigh,player,ammoMax,roomCap,berths,armour,fits,fitOf,findRoom,plateSlots,box,squares,yardView,cellOn,SHIPS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
+window.game={touch,halves,spine,STORY,storyTick,course,get talk(){return talk},hostile2:(a,b)=>hostile(a,b),get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,whale,gain,capt,points,needXp,handLv,handNeed,wage,rouse,get squid(){return squid},set squidT(v){squidT=v},prey,CHESTS,PERKS,NEED,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,CHEST,ringOf,GROUNDS,FISH,cast,get line(){return line},GUNS,DECKS,fire,weigh,player,ammoMax,roomCap,berths,armour,fits,fitOf,findRoom,plateSlots,box,squares,yardView,cellOn,SHIPS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
 }
 </script>
 </body>
