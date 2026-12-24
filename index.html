@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.30 2026-12-23">
+<meta name="version" content="1.31 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1380,9 +1380,9 @@ function drawArm(a){if(a.up<=.01)return;const n=30,c=cos(me.a),s=sin(me.a),ix=s*
  for(let i=0;i<4;i++){const t=time*1.3+i*1.6;g.globalAlpha=.55*a.up;softly(g,'#e9fffb',a.x-ix*3+cos(t)*8,a.y-iy*3+sin(t)*6,5.5,1)}g.globalAlpha=1;
  if(!a.dead&&a.hp<a.max){g.fillStyle='#06363fcc';g.fillRect(a.x-15,a.y+13,30,6);g.fillStyle='#d92b3a';g.fillRect(a.x-14,a.y+14,28*a.hp/a.max,4)}g.restore();g.globalAlpha=1}
 /* scenery only: dolphins and whales by map square, gulls circling islands */
-function wildlife(x0,y0,hw,hh,V){if(!me)return;const n=700;for(let i=Math.floor(x0/n);i*n<x0+hw*2;i++)for(let j=Math.floor(y0/n);j*n<y0+hh*2;j++){const h=abs(sin(i*91.7+j*47.3)*43758)%1;if(h>.42)continue;const t=time*(h<.1?.09:.2)+h*50,x=(i+.5)*n+cos(t)*230,y=(j+.5)*n+sin(t)*230,a=t+PI/2;
+function wildlife(x0,y0,hw,hh,V){if(!me)return;const n=700;for(let i=Math.floor(x0/n);i*n<x0+hw*2;i++)for(let j=Math.floor(y0/n);j*n<y0+hh*2;j++){const h=abs(sin(i*91.7+j*47.3)*43758)%1;if(h>.42||h>=.025&&h<.1)continue;/* whales are rare: 1 square in 40 */const t=time*(h<.1?.09:.2)+h*50,x=(i+.5)*n+cos(t)*230,y=(j+.5)*n+sin(t)*230,a=t+PI/2;
   if(hypot(x-me.x,y-me.y)>V-20||isles.some(o=>hypot(o.x-x,o.y-y)<o.r+50))continue;
-  if(h<.1){const c=(time/SOUND+h*137)%1;whale(x,y,a,c,1,h*10);/* some have a calf alongside */if(h<.04)whale(x+cos(a+PI/2)*34-cos(a)*14,y+sin(a+PI/2)*34-sin(a)*14,a+.05*sin(time*.7),(c+.97)%1,.5,h*23+1)}
+  if(h<.1){const c=(time/SOUND+h*137)%1;whale(x,y,a,c,1,h*10);/* some have a calf alongside */if(h<.01)whale(x+cos(a+PI/2)*34-cos(a)*14,y+sin(a+PI/2)*34-sin(a)*14,a+.05*sin(time*.7),(c+.97)%1,.5,h*23+1)}
   else for(let k=0;k<5;k++)dolphin((i+.5)*n,(j+.5)*n,230+[0,26,-20,12,-34][k],t-[0,.13,.17,.33,.38][k],.2,h*13+k*.37)}
  g.lineCap='round';for(const o of isles){if(hypot(o.x-me.x,o.y-me.y)>V+o.r)continue;for(let k=0;k<3;k++){const t=time*(.22+k*.05)+o.s+k*2.1,R=o.r*(.7+k*.25),x=o.x+cos(t)*R,y=o.y+sin(t)*R,f=sin(time*7+k*2+o.s)*4;if(hypot(x-me.x,y-me.y)>V-20)continue;g.save();g.translate(x,y);g.rotate(t+PI);g.strokeStyle='#06363f33';g.lineWidth=3;g.beginPath();g.moveTo(-3,20);g.lineTo(14,20);g.stroke();g.strokeStyle='#fff';g.beginPath();g.moveTo(-11-f*.4,f);g.quadraticCurveTo(-5,-5,0,0);g.quadraticCurveTo(5,-5,11+f*.4,f);g.stroke();g.restore()}}g.lineCap='butt'}
 /* fish shadows circling a fishing ground */
