@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.33 2026-12-23">
+<meta name="version" content="1.34 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -571,7 +571,7 @@ function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
  for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){const a=ships[i],b=ships[j];if(a.sink&&b.sink||a.tower||b.tower)continue;const dx=b.x-a.x,dy=b.y-a.y,q=hypot(dx,dy)||1,m=a.r+b.r;if(q>=m)continue;const nx=dx/q,ny=dy/q;
   if(a.sink||b.sink){/* running into a sinking wreck */
    const o=a.sink?b:a,w=a.sink?a:b,e=a.sink?1:-1;if(w.sink>.92||o.sov)continue;/* the flagship ploughs straight through wrecks */o.x+=nx*(m-q)*e;o.y+=ny*(m-q)*e;
-   if(time>(o.ram||0)){o.ram=time+2.5;o.v*=.3;splinters(o.x-nx*o.r*e,o.y-ny*o.r*e,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-nx*e,-ny*e))}continue}
+   /* your own ship is hurt once by each wreck, when you first run into it; lying against it or drifting on it does no more harm */const first=!w.struck;if(o.me)w.struck=1;if(o.me?first&&o.v>12&&time>(o.ram||0):time>(o.ram||0)){o.ram=time+(o.me?.2:2.5);o.v*=.3;splinters(o.x-nx*o.r*e,o.y-ny*o.r*e,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-nx*e,-ny*e))}continue}
   const p=(m-q)/2,hit=(cos(a.a)*a.v-cos(b.a)*b.v)*nx+(sin(a.a)*a.v-sin(b.a)*b.v)*ny;{const u=a.sov?0:b.sov?2:1;a.x-=nx*p*u;a.y-=ny*p*u;b.x+=nx*p*(2-u);b.y+=ny*p*(2-u)}
   /* ramming: the harder the impact the worse, and the same for both ships unless an armoured bow takes the blow */
   if((hostile(a,b)&&!a.sov&&!b.sov||a.me||b.me)&&hit>35&&time>max(a.ram||0,b.ram||0)){a.ram=b.ram=time+1.5;const d=6+hit*.12;wrong(a,b);wrong(b,a);if(a.me||b.me){const n=a.me?b:a;crime(n);n.byMe=1}const bash=(s,x,y)=>s.ramK&&cos(s.a)*x+sin(s.a)*y>.7?s.ramK:1;hurt(a,d*guard(a,nx,ny)*bash(b,-nx,-ny)*(1-(bash(a,nx,ny)-1)/3));hurt(b,d*guard(b,-nx,-ny)*bash(a,nx,ny)*(1-(bash(b,-nx,-ny)-1)/3));splinters((a.x+b.x)/2,(a.y+b.y)/2,16,'#c98d55');boom(250,.4,.3,a)}a.v*=.97;b.v*=.97}
