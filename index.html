@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.35 2026-12-23">
+<meta name="version" content="1.36 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -633,9 +633,10 @@ const shoal=o=>{const n=S.shoals[o.i];return n?min(STOCK,n.n+(S.clock-n.t)/SPAWN
 /* b: net position, v: its speed, f: fish position, all from 0 (bottom) to 1 (top); p: how nearly it is landed */
 function cast(o){if(line||me.v>=35||shoal(o)<1)return;const D=danger(o.x,o.y),l=Object.keys(FISH).filter(k=>D>=FISH[k].from);let q=random()*l.reduce((a,k)=>a+FISH[k].w,0);const k=random()<CHESTS?'chest':l.find(k=>(q-=FISH[k].w)<0)||l[0],K=k==='chest'?CHEST:FISH[k],a=me.a+PI/2;me.sail=0;
  line={o,k,F:K,wait:rnd(1.2,3),x:me.x+cos(a)*78,y:me.y+sin(a)*78,b:.1,v:0,f:.3,to:.5,fv:0,turn:0,p:.3,size:.235-.07*K.hard,hp:me.hp,tick:0};boom(1800,.1,.08)}
+const NET={rise:.85,sink:.75,snap:11}; /* depth of the tube a second, and how fast it gets up to speed */
 function reel(dt){const L=line,F=L.F,hold=keys.fire||L.mouse;if(me.sail>0||hypot(L.x-me.x,L.y-me.y)>170){line=null;say('You haul in the line');return}if(me.hp<L.hp-1){line=null;say('The line snaps!');return}L.hp=me.hp;
  if(L.wait>0){if((L.wait-=dt)<=0){say('A bite!');boom(900,.15,.2);for(let j=0;j<6;j++)bits.push({x:L.x,y:L.y,vx:rnd(-30,30),vy:rnd(-30,30),t:.7,m:.7,r:rnd(2,4),c:'#e9fffb',g:8});L.wait=0}return}
- /* the net: hold to rise, let go to sink, with a soft bounce at either end */L.v+=(hold?2.3:-1.9)*dt;L.v*=1-.6*dt;L.b+=L.v*dt;const top=1-L.size;if(L.b<0){L.b=0;L.v=abs(L.v)*.38}if(L.b>top){L.b=top;L.v=-abs(L.v)*.25}
+ /* the net answers at once: a press lifts it that very moment, letting go drops it, and it is at full speed in about a tenth of a second */const up=hold||L.kick;if(up&&!L.was)L.v=max(L.v,.3);if(!up&&L.was)L.v=min(L.v,-.12);L.was=up;L.kick=0;L.v+=((up?NET.rise:-NET.sink)-L.v)*min(1,dt*NET.snap);L.b+=L.v*dt;const top=1-L.size;if(L.b<0){L.b=0;L.v=0}if(L.b>top){L.b=top;L.v=0}
  /* the fish: picks a new depth now and then; harder ones do it faster and farther */if((L.turn-=dt)<=0){L.turn=rnd(.4,1.4)*(1.15-F.hard*.7);const far=.28+F.hard*.65;L.to=clamp(L.f+rnd(-far,far),.04,.96);if(random()<.06+F.hard*.32)L.to=rnd(.04,.96)}
  L.fv+=((L.to-L.f)*(6+F.hard*14)-L.fv*(3.5+F.hard*1.7))*dt;L.f=clamp(L.f+L.fv*dt,.02,.98);
  L.on=L.f>L.b-.015&&L.f<L.b+L.size+.015;L.p+=(L.on?.165-.045*F.hard:-(.115+.08*F.hard))*dt;if(L.on&&(L.tick-=dt)<=0){L.tick=.13;boom(2600,.03,.035)}
@@ -1559,14 +1560,14 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='KeyN'&&!e.repeat&&e.target.tagName!=='INPUT'){setTune(!tuneOn);if(mode==='play')say(tuneOn?'Music on':'Music off');return}
  if(e.code==='KeyJ'&&!e.repeat){if(mode==='play')openLog();else if(mode==='map')resume();return}
  if(e.code==='KeyM'){if(e.repeat)return;if(mode==='play')openMap();else if(mode==='map')resume();return}
- if(mode!=='play')return;if(HOLD[e.code]){keys[HOLD[e.code]]=1;e.preventDefault()}
+ if(mode!=='play')return;if(HOLD[e.code]){if(e.code==='Space'&&line&&!e.repeat)line.kick=1;/* even the quickest tap counts */keys[HOLD[e.code]]=1;e.preventDefault()}
  if(e.code==='Enter'){e.preventDefault();return dock()}if(e.code==='KeyB'&&!e.repeat)return act();
  if(e.code==='Equal'||e.code==='NumpadAdd')wheel(1.1);if(e.code==='Minus'||e.code==='NumpadSubtract')wheel(1/1.1);
  if(!e.repeat){if(e.code==='KeyW'||e.code==='ArrowUp')trim(1);if(e.code==='KeyS'||e.code==='ArrowDown')trim(-1);}
  if(/^Arrow/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{if(HOLD[e.code])keys[HOLD[e.code]]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('pointerdown',e=>{if(line&&e.button===0&&!e.target.closest('button'))line.mouse=1});addEventListener('pointerup',()=>{if(line)line.mouse=0});
+addEventListener('pointerdown',e=>{if(line&&e.button===0&&!e.target.closest('button'))line.mouse=line.kick=1});addEventListener('pointerup',()=>{if(line)line.mouse=0});
 const calm=()=>{for(const k in keys)keys[k]=0};
 function pause(){if(mode!=='play')return;calm();mode='paused';$('paused').hidden=false;$('resume').focus()}
 function openMap(){if(mode!=='play')return;calm();mode='map';if(S.tut===9){S.taught=1;teach(99);persist();say('Press J to see your quests')}$('map').hidden=false;$('hud').hidden=true;chart($('big'),1);$('shut').focus()}
