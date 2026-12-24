@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.40 2026-12-23">
+<meta name="version" content="1.41 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1043,6 +1043,8 @@ let seaDraw=null;
  const fs=`#version 300 es
 precision highp float;uniform sampler2D N,S;uniform vec2 cam,res,wd,fl;uniform float z,t,st,run;uniform vec4 I[24],Q[3];uniform int n;out vec4 o;
 vec4 nz(vec2 p){return texture(N,p);}
+/* the fine chop, turned by the angle whose cosine and sine are q so no two layers line up; drift d is in world terms */
+vec4 nr(vec2 p,float s,vec2 q,vec2 d){mat2 m=mat2(q.x,q.y,-q.y,q.x);vec4 v=texture(N,m*(p/s+d));v.ba=(v.ba-.5)*m+.5;return v;}
 /* one layer of swell, turned by the angle whose cosine and sine are q; heights and slope run -1 to 1 */
 vec4 wv(vec2 p,float s,vec2 q,vec2 d){mat2 m=mat2(q.x,q.y,-q.y,q.x);vec4 v=texture(S,m*(p/s+d))*2.-1.;v.ba=v.ba*m;return v;}
 vec2 h22(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy);}
@@ -1059,32 +1061,32 @@ void main(){
  float sh=(e-1.)*R+(mid.r-.5)*24.+(fine.r-.5)*9.;
  vec3 L=normalize(vec3(-.5,-.62,.62)),col=vec3(0);
  if(sh>-3.){
-  /* the open sea: big slow patches bend the smaller waves, and no two layers share an angle or a size */
-  vec4 A0=wv(p,5130.,vec2(.891,.454),vec2(0)),B0=wv(p,1370.,vec2(.292,.956),fl*.0011),W0=wv(p,610.,vec2(-.469,.883),fl*.016);
-  float ph=dot(p-cam,wd)*.034+run-t*1.35+W0.g*3.+B0.r*4.;/* the long swell rolling downwind; it carries the small waves back and forth as it goes by */
-  vec2 sd=vec2(-fl.y,fl.x),wp=p+W0.rg*26.+B0.rg*34.+wd*sin(ph)*7.;
-  /* each layer runs its own way across the others, so crests keep forming and falling apart */
-  vec4 a=wv(wp,431.,vec2(.819,.574),-fl*.042+sd*.012),b=wv(wp,193.,vec2(-.208,.978),-fl*.085-sd*.062),c=wv(wp,83.,vec2(.545,-.839),-fl*.15+sd*.16),d4=wv(p,37.,vec2(-.743,-.669),-fl*.13-sd*.26);
-  float gust=clamp(.62+.42*B0.r+.3*A0.g,.25,1.3),far=.5+.5*clamp(A0.r+.45*B0.g,-1.,1.);
-  vec2 g=(a.ba*.25+b.ba*.3+c.ba*.22*gust+d4.ba*.14*gust)+wd*cos(ph)*(.055+.08*st)*(.75+.7*W0.r);g*=1.+st*.7;
+  /* the open sea: no two layers of chop share an angle or a size, so they never fall into rows */
+  vec4 A0=wv(p,5130.,vec2(.891,.454),vec2(0)),B0=wv(p,1370.,vec2(.292,.956),fl*.0011),W0=wv(p,610.,vec2(-.469,.883),fl*.006);
+  float far=.5+.5*clamp(A0.r+.45*B0.g,-1.,1.);
+  /* a wide, lazy bend, far too gentle to see, so a patch never comes round again the same */
+  vec2 y1=vec2(sin(p.y/163.+p.x/391.),sin(p.x/187.-p.y/433.)),y2=vec2(sin(p.y/239.-p.x/171.),sin(p.x/211.+p.y/149.)),wp=p+34.*y1+21.*y2,wq=p-25.*y2+30.*y1.yx;
+  vec4 a=nr(wp,250.,vec2(.819,.574),fl*.014),b=nr(wq,104.,vec2(-.208,.978),vec2(-fl.y,fl.x)*.016),c=nr(wp,39.,vec2(.545,-.839),fl*.05);
+  float ph=dot(p-cam,wd)*.045+run-t*1.1+nr(p,410.,vec2(.292,.956),vec2(0)).r*9.;
+  vec2 g=(a.ba-.5)*.62+(b.ba-.5)*.6+(c.ba-.5)*.42+wd*cos(ph)*(.045+.09*st);g*=(1.+st*.7)*(1.+.3*B0.g);
   vec3 M=normalize(vec3(-g,1.));
   float dep=clamp(sh/150.+(mid.g-.5)*.25,0.,1.);
   vec3 deep=mix(vec3(.012,.135,.215),vec3(.02,.235,.30),far);
   vec3 shal=mix(vec3(.60,.70,.52),vec3(.07,.47,.48),smoothstep(0.,.4,dep));
-  float reef=smoothstep(.0,.55,b.g+.6*a.g)*(1.-dep);shal*=1.-.42*reef;
+  float reef=smoothstep(.5,.66,nr(p,170.,vec2(.6,.8),vec2(0)).g)*(1.-dep);shal*=1.-.42*reef;
   float ca=1.-min(1.,abs(wv(p+g*60.,151.,vec2(.36,.933),vec2(t*.008)).r-wv(p-g*50.,127.,vec2(-.9,.436),vec2(-t*.009)).g)*.9);
   shal+=vec3(.5,.62,.5)*pow(ca,22.)*.28*(1.-dep);
   col=mix(shal,deep,smoothstep(.18,1.,dep));
-  col*=.74+.42*clamp(dot(M,L)/L.z,0.,2.);col*=1.+dep*(.13*sin(ph)*(.6+.6*W0.r)+.11*b.r+.09*a.r);/* crests catch the light, troughs fall dark */
+  col*=.74+.42*clamp(dot(M,L)/L.z,0.,2.);
   float slope=1.-M.z;col+=vec3(.20,.31,.36)*slope*1.5;
   vec3 H=normalize(normalize(vec3(-.3,-.38,1.))+vec3(0,0,1));
   col+=vec3(1.,.95,.82)*pow(max(dot(M,H),0.),420.)*.55*(1.-st*.85);
-  /* whitecaps: broken crests strung out across the wind */
-  float cr=a.r*.55+b.r*.7+.35*W0.r+.25*(gust-.6),lace=c.r*.6+d4.g*.55,cap=smoothstep(1.12-.62*st,1.75-.7*st,cr+lace*.62)*smoothstep(-.15,.7,lace+.3)*dep;
-  col=mix(col,vec3(.004,.035,.06),eye*.9);cap=max(cap*(1.-eye),sw*.95*smoothstep(-.5,.4,c.r));
-  float bz=sh/52.,br=smoothstep(.3,.62,fine.g*.6+(c.r*.5+.5)*.4),v=fract(bz+t*.085+mid.g*.9);
+  /* flecks of foam where crests meet, thicker in some stretches of sea than others */
+  float cr=a.r*.55+b.r*.45+.07*W0.r+.06*B0.r,cap=smoothstep(.69-.18*st,.84-.12*st,cr)*smoothstep(.42,.72,nr(wq,27.,vec2(-.743,-.669),fl*.02).g)*dep;
+  col=mix(col,vec3(.004,.035,.06),eye*.9);cap=max(cap*(1.-eye),sw*.95*smoothstep(.2,.6,c.r));
+  float bz=sh/52.,br=smoothstep(.3,.62,fine.g*.6+c.r*.4),v=fract(bz+t*.085+mid.g*.9);
   float surf=(smoothstep(0.,.07,v)*(1.-smoothstep(.07,.42,v)))*(1.-smoothstep(.5,1.7,bz))*br;
-  float lap=1.-smoothstep(1.,8.+4.*sin(t*.7+mid.r*20.),sh+(c.g*.5+.5)*7.);
+  float lap=1.-smoothstep(1.,8.+4.*sin(t*.7+mid.r*20.),sh+c.g*7.);
   col=mix(col,vec3(.90,.95,.94),clamp(cap*.42+surf*.72+lap*.75,0.,.92));
  }
  if(sh<3.){
