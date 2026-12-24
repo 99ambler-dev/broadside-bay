@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.46 2026-12-24">
+<meta name="version" content="1.47 2026-12-24">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1068,21 +1068,6 @@ vec4 nr(vec2 p,float s,vec2 q,vec2 d){mat2 m=mat2(q.x,q.y,-q.y,q.x);vec4 v=textu
 vec4 wv(vec2 p,float s,vec2 q,vec2 d){mat2 m=mat2(q.x,q.y,-q.y,q.x);vec4 v=texture(S,m*(p/s+d))*2.-1.;v.ba=v.ba*m;return v;}
 vec2 h22(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy);}
 /* ---- land only ---- */
-const float TW=6.2832,PI2=1.5708;float ld_c,ld_s,ld_p,ld_R,ld_z,ld_w,ld_amp;vec2 ld_o;
-vec2 ld_r(vec2 p){return vec2(ld_c*p.x-ld_s*p.y,ld_s*p.x+ld_c*p.y);}
-/* two copies of the noise at odd angles and sizes, so the tile never shows: rg value, ba slope */
-vec4 ld_n(vec2 p,float s){p=ld_r(p);float l=log2(256./(s*ld_z));vec4 a=textureLod(N,mat2(.83,.557,-.557,.83)*p/s+ld_o,l),b=textureLod(N,mat2(.34,-.94,.94,.34)*p/(s*1.73)+ld_o.yx,l-.8);
- vec2 g=(a.ba-.5)*mat2(.83,.557,-.557,.83)+(b.ba-.5)*mat2(.34,-.94,.94,.34);return vec4(clamp(.5+(a.rg+b.gr-1.)*.78,0.,1.),vec2(ld_c*g.x+ld_s*g.y,ld_c*g.y-ld_s*g.x));}
-/* fine grain: one look, bent by the coarser layers so the tile is hidden */
-vec4 ld_g(vec2 p,float s){p=ld_r(p);vec4 a=textureLod(N,p/s+ld_o,log2(256./(s*ld_z)));vec2 g=a.ba-.5;return vec4(a.rg,ld_c*g.x+ld_s*g.y,ld_c*g.y-ld_s*g.x);}
-float ld_pit(vec2 q,float a){return length(q-vec2(cos(ld_w+4.),sin(ld_w+4.))*ld_R*.08)/ld_R+(a-.5)*.44;}
-/* height of the ground: ridges and gullies that rise inland, with benches cut into a quarry */
-float ld_h(vec2 q,float k){vec4 a=textureLod(N,ld_r(q)/(210.+ld_R*2.2)+ld_o,1.2);float rd=1.-abs(a.r*2.-1.)*1.5,h=smoothstep(.12,.8,k)*(.22+.62*rd+.42*a.g);
- if(ld_p>2.5&&ld_p<3.5){float d=ld_pit(q,a.g),v=d*13.,st=floor(v)+smoothstep(.55,.95,fract(v));h=mix(clamp((st-1.)/6.5,0.,1.)*.62,h,smoothstep(.47,.58,d));}
- else if(ld_p>4.5&&ld_p<5.5)h*=smoothstep(.26,.55,length(q)/ld_R);
- return h*ld_amp*ld_R;}
-/* tree crowns: xy outward, z height, w a number for each tree */
-vec4 ld_tree(vec2 p,float sc,float dn){p/=sc;vec2 c=floor(p-.5);vec4 b=vec4(0);for(int i=0;i<4;i++){vec2 g=c+vec2(i&1,i>>1),h=h22(g+17.);if(fract(h.x*7.13+h.y*3.7)>dn)continue;vec2 d=p-g-.5-(h-.5)*.5;float r=.46+.21*h.x,q=dot(d,d)/(r*r);if(q<1.){float y=(1.-q)*(.62+.5*h.y);if(y>b.z)b=vec4(d/r,y,h.y);}}return b;}
 void main(){
  vec2 p=cam+vec2(gl_FragCoord.x-res.x*.5,res.y*.5-gl_FragCoord.y)/z;
  float eye=0.,sw=0.;for(int i=0;i<3;i++){vec4 w=Q[i];if(w.w<=0.)continue;vec2 q=p-w.xy;float l=length(q)/w.z;if(l>=1.)continue;float k=(1.-l)*(1.-l)*w.w,a=k*5.5-t*k*1.3;float c0=cos(k*4.),s0=sin(k*4.);
@@ -1122,81 +1107,9 @@ void main(){
   float lap=1.-smoothstep(1.,8.+4.*sin(t*.7+mid.r*20.),sh+c.g*7.);
   col=mix(col,vec3(.90,.95,.94),clamp(cap*.42+surf*.72+lap*.75,0.,.92));
  }
- if(sh<3.){
-  /* which island this is, and where on it we stand */
-  vec4 J=vec4(p,R,0);for(int i=0;i<n;i++){vec2 q=p-I[i].xy;if(dot(q,q)<I[i].z*I[i].z*1.7){J=I[i];break;}}
-  vec2 q=p-J.xy;float s=mod(J.w,100.),k=-sh/R,ke=1.-e,town=port>.5&&port<2.5?1.:0.,fort=port>1.5&&port<2.5?1.:0.,wild=port<.5?1.:0.,stone=port>2.5&&port<3.5?1.:0.,farm=port>3.5&&port<4.5?1.:0.,spring=port>4.5&&port<5.5?1.:0.,wood=port>5.5?1.:0.;
-  /* each island gets its own turn of the ground texture, so no two match and nothing lines up in rows */
-  ld_c=cos(s*1.7);ld_s=sin(s*1.7);ld_p=port;ld_R=R;ld_o=vec2(fract(s*3.71),fract(s*7.13));ld_z=z;ld_w=s;
-  vec4 leaf=ld_n(q,37.),bush=ld_n(q+91.,97.),grit=ld_g(q+(leaf.rg-.5)*11.+(bush.rg-.5)*16.,15.);
-  float dry=wild*smoothstep(.5,.62,fract(s*2.3+.2)),peak=wild*smoothstep(100.,150.,R)*step(fract(s*5.1),.6);
-  ld_amp=town>.5?mix(.05,.10,fort):farm>.5?.05:stone>.5?.36:spring>.5?.26:wood>.5?.24:mix(.20,.40,peak);
-  /* relief: slope from two more samples, then three steps towards the sun for cast shadows */
-  float h0=ld_h(q,ke),E=2.5,hx=ld_h(q+vec2(E,0),ke-od.x*E/R),hy=ld_h(q+vec2(0,E),ke-od.y*E/R);vec2 gd=vec2(hx-h0,hy-h0)/E;
-  vec2 sd=normalize(L.xy);float shd=0.;for(int i=0;i<2;i++){float a=R*(i<1?.055:.21)*(.75+.5*grit.g);shd=max(shd,(ld_h(q+sd*a,ke-dot(od,sd)*a/R)-h0-a*.5)/(a*.18+1.));}shd=smoothstep(0.,1.,shd);
-  float steep=smoothstep(.45,.95,length(gd)),hi=h0/(ld_amp*R+.001);
-  /* shore: wide bays of sand, narrow strips, and headlands where rock runs down to the water */
-  float sho=textureLod(N,ld_r(q)/(R*2.6)+ld_o.yx,2.).g,head=smoothstep(.55,.63,sho+(leaf.r-.5)*.1)*(1.-town*(1.-fort)*.75),bw=mix(.24,.06,smoothstep(.25,.55,sho))+.05*(bush.r-.5);
-  float dist=-sh+grit.r*2.;
-  float gx=k-bw*(1.-.55*head)+(leaf.r-.5)*.07+(bush.g-.5)*.10+(grit.r-.5)*.03,gr=smoothstep(-.012,.03,gx);
-  vec3 sand=vec3(0);if(gr<1.){sand=mix(vec3(.80,.71,.53),vec3(.90,.84,.70),bush.g)*(.86+.16*leaf.r+.12*grit.g);
-  float wet=1.-smoothstep(3.,13.+leaf.g*8.,dist);sand=mix(sand,vec3(.50,.415,.29)*(.85+.3*leaf.g),wet*.85);
-  /* tide lines of weed and shell */
-  float tl=abs(dist-15.-bush.g*13.);sand=mix(sand,vec3(.27,.23,.14),smoothstep(2.6,.4,tl)*smoothstep(.46,.66,grit.g+leaf.r*.25-.1)*.7);
-  sand*=1.-.05*smoothstep(.3,.9,sin(dist*.75+leaf.r*8.+bush.r*9.))*smoothstep(6.,18.,dist);}
-  /* turf, scrub and bare earth */
-  float mo=bush.r*.55+leaf.g*.3+grit.r*.15;vec3 veg=vec3(0),soil=mix(vec3(.50,.39,.26),vec3(.36,.29,.20),leaf.g)*(.85+.3*grit.g);if(gr>0.){veg=mix(vec3(.42,.41,.20),vec3(.17,.245,.085),smoothstep(.34,.6,mo));
-  veg=mix(veg,mix(vec3(.55,.47,.27),vec3(.36,.36,.17),smoothstep(.35,.65,mo)),max(dry,.35*smoothstep(.10,.0,gx)));veg=mix(veg,veg*vec3(.72,.95,.70),spring*.8);
-  veg=mix(veg,soil,smoothstep(.62,.74,leaf.r*.6+grit.g*.4)*.55);veg*=.78+.44*grit.g;}
-  /* rock: weathered faces with strata and joints */
-  float ro=max(smoothstep(.5,.9,steep+(leaf.g-.5)*.8)*(1.-town),peak*smoothstep(.62,.82,hi+(bush.g-.5)*.3));
-  float hr=head*(1.-smoothstep(.035,.085,gx+(leaf.g-.5)*.1));ro=max(ro,hr);
-  float cut=0.,pd=9.;if(stone>.5){pd=ld_pit(q,textureLod(N,ld_r(q)/(210.+R*2.2)+ld_o,1.2).g);cut=smoothstep(.60,.50,pd+(leaf.r-.5)*.05);ro=max(ro,cut);ro=max(ro,smoothstep(.45,.6,mo)*.8);}
-  if(fort>.5)ro=max(ro,smoothstep(.55,.7,leaf.r*.5+bush.g*.5)*.8);
-  vec3 rock=vec3(0);if(ro>0.){float joint=smoothstep(.05,0.,abs(leaf.r-.5))+.7*smoothstep(.045,0.,abs(grit.g-.5));
-  rock=mix(mix(vec3(.30,.275,.25),vec3(.56,.53,.475),leaf.g*.5+grit.r*.5),vec3(.70,.685,.65)*(.72+.5*grit.r),stone*.8);rock*=.92+.10*sin(h0*.55+leaf.r*7.+bush.g*5.);rock*=1.-.33*min(1.,joint);}
-  vec3 b=mix(sand,veg,gr);
-  float dt=town*smoothstep(.2,.31,k+(bush.g-.5)*.2);vec3 dirt=mix(vec3(.55,.45,.315),vec3(.41,.36,.29),fort)*(.78+.24*leaf.g+.22*grit.r);
-  dt*=mix(smoothstep(.72,.45,bush.r*.6+leaf.r*.4),1.,fort*.7);b=mix(b,dirt,dt*.88);b=mix(b,rock,ro);
-  if(stone>.5)b=mix(b,vec3(.74,.70,.62)*(.8+.3*grit.r),cut*smoothstep(.5,.15,steep)*.75);
-  /* farms: whole parcels between hedges, each with its own crop and furrows */
-  float crop=0.,till=0.;
-  if(farm>.5){float A=max(R*.27,24.);vec2 f=vec2(cos(s)*q.x+sin(s)*q.y,cos(s)*q.y-sin(s)*q.x)+(bush.rg-.5)*7.;float ry=floor(f.y/A+.5),of=h22(vec2(ry,s)).x;vec2 cz=vec2(A*(1.05+.5*h22(vec2(ry,s+3.)).y),A);float rx=floor(f.x/cz.x+of);
-   vec2 c0=vec2((rx+.5-of)*cz.x,ry*A),d=abs(f-c0),hh=h22(vec2(rx*3.1+s,ry*1.7));float ed=min(cz.x*.5-d.x,A*.5-d.y);
-   if(length(c0)<R*.62){float dir=step(.45,hh.y),u=mix(f.x,f.y,dir),fu=.5+.5*sin(u*TW/(3.2+1.6*hh.x)),fd=smoothstep(.35,.9,z);
-    vec3 cc=hh.x<.34?vec3(.74,.57,.22):hh.x<.52?vec3(.34,.235,.145):hh.x<.76?vec3(.27,.37,.11):vec3(.52,.53,.20);
-    cc*=.86+.22*leaf.r+.18*grit.g;cc=mix(cc,mix(vec3(.33,.24,.15),cc*1.12,fu),fd*(hh.x<.34?.35:.6));cc=mix(cc,soil,smoothstep(.66,.78,leaf.g)*.5);
-    till=smoothstep(1.2,2.4,ed);vec3 bank=mix(vec3(.52,.42,.28),vec3(.13,.19,.07),step(.35,fract(hh.y*7.3)));b=mix(bank*(.7+.6*grit.r),cc,till);crop=1.;ro=0.;}
-   float yd=smoothstep(R*.15,R*.10,length(q)+(leaf.r-.5)*9.);b=mix(b,dirt*1.05,yd);crop=max(crop,yd);
-   float pa=smoothstep(3.6,2.,abs(f.y-A*.5-(bush.r-.5)*8.));b=mix(b,dirt*1.12,pa*smoothstep(.0,.06,gx));crop=max(crop,pa);}
-  /* timber: a felled clearing and the track to it */
-  float fell=0.;
-  if(wood>.5){vec2 c0=vec2(cos(s+2.),sin(s+2.))*R*.5;float a=length(q-c0)+(bush.r-.5)*R*.16;fell=smoothstep(R*.27,R*.22,a);
-   vec2 dr=vec2(cos(s+PI2),sin(s+PI2));float al=dot(q,dr),pt=abs(q.x*dr.y-q.y*dr.x+sin(al/R*7.+s)*R*.05);float tr=smoothstep(5.,3.,pt)*step(0.,al);fell=max(fell,tr);b=mix(b,mix(soil*1.15,vec3(.47,.40,.24),leaf.r)*(.85+.3*grit.g),fell*gr*.9);}
-  /* ground light: relief, small bumps, cast shadow */
-  vec2 m=gd*1.25-(leaf.ba*mix(.35,1.1,gr*(1.-dt))+bush.ba*mix(.3,.8,gr)+leaf.ba*ro*2.6+grit.ba*(.25+ro*1.5))*-1.;
-  vec3 M=normalize(vec3(-m,1.));float nl=clamp(dot(M,L)/L.z,0.,1.8);vec3 amb=vec3(.37,.41,.46),sun=vec3(.76,.72,.64);
-  float sv=1.-.72*shd;nl=mix(nl,max(nl,.22),1.);vec3 lc=b*(amb+sun*nl*sv);
-  /* pools and brooks */
-  if(spring>.5||stone>.5){float wa,wd2;if(stone>.5){wd2=(.115-pd)*R+(leaf.r-.5)*3.;}else{float l=length(q)/R,an=atan(q.y,q.x)-s-.7*(1.-l)*sin(l*5.+s)-.12*sin(l*17.+s);an=mod(an+PI2*2.,PI2*4.)-PI2*2.;
-     float pool=(.27*(1.+.16*sin(atan(q.y,q.x)*3.+s)+.08*sin(atan(q.y,q.x)*5.))-l)*R+(leaf.r-.5)*6.,br=abs(an)<1.3?R*(.028+.02*l)-abs(sin(an))*l*R+(leaf.g-.5)*3.:-99.;wd2=max(pool,br);}
-   wa=smoothstep(-.6,.8,wd2);lc*=1.-.42*smoothstep(-7.,-.5,wd2)*(1.-wa);vec3 wc=mix(mix(vec3(.36,.42,.30),vec3(.12,.40,.42),smoothstep(0.,7.,wd2)),stone>.5?vec3(.10,.42,.44):vec3(.02,.17,.24),smoothstep(5.,R*.17,wd2));
-   vec2 rp=ld_n(q+vec2(t*1.6,t*.9),29.).ba;wc*=.86+.3*clamp(.5+dot(rp,vec2(-1.6,-1.9)),0.,1.);wc+=vec3(.5,.55,.55)*smoothstep(.17,.34,dot(rp,vec2(-.63,-.77)))*.5;wc+=.22*smoothstep(1.8,.4,abs(wd2-.9))*grit.r;
-   lc=mix(lc,wc*(1.-.35*shd),wa);gr*=1.-wa;ro=max(ro,wa);crop=max(crop,wa);}
-  /* woods: two sizes of tree, ragged outlines, each its own green, with shade on the ground and in the gaps */
-  float dn=wild>.5?mix(mix(.98,.34,dry),.93,peak):town>.5?mix(.40,.16,fort)*(1.-dt*.8):stone>.5?.34:farm>.5?.85:spring>.5?.95:.99;
-  dn*=smoothstep(.0,.05,gx)*(1.-smoothstep(.25,.75,ro))*(1.-crop)*(1.-fell*.96)*mix(1.,smoothstep(.36,.56,bush.g*.6+leaf.r*.4),wood>.5?.12:wild>.5?.45:spring>.5?.3:.85);
-  if(gr>.01&&wood+wild+town+stone+farm+spring>.5){vec2 w=(leaf.rg-.5)*9.+(grit.rg-.5)*3.5,Q=ld_r(q)+w;float big=wood>.5?12.5:15.;vec2 SD=vec2(ld_c*sd.x-ld_s*sd.y,ld_s*sd.x+ld_c*sd.y);
-   vec4 T=ld_tree(Q,big,dn),B2=ld_tree(Q.yx*1.03+41.,8.5,dn*.95);B2.xy=B2.yx;B2.z*=.62;if(B2.z>T.z)T=B2;vec4 S=ld_tree(Q+SD*8.5,big,dn);
-   lc*=1.-.55*smoothstep(.05,.45,S.z-T.z*.5)*gr;
-   if(T.z>0.){vec2 tx=vec2(ld_c*T.x+ld_s*T.y,-ld_s*T.x+ld_c*T.y);
-    vec3 tc=mix(vec3(.075,.135,.045),vec3(.215,.275,.085),T.w*.7+bush.r*.45-.08);tc=mix(tc,vec3(.30,.30,.115),step(.86,fract(T.w*5.7))*.6);tc=mix(tc,vec3(.36,.33,.16),dry*.5);if(wood>.5)tc=mix(tc,vec3(.095,.20,.095),.35+.45*step(.4,fract(T.w*3.3)));
-    vec3 TN=normalize(vec3(tx*.62+leaf.ba*2.4+grit.ba*2.3-gd*-.9,.75));float tl2=clamp(dot(TN,L)/L.z,.12,1.8);
-    vec3 tq=tc*(amb*1.05+sun*1.5*tl2*sv)*(.72+.55*grit.g)*(.42+.72*smoothstep(0.,.5,T.z));lc=mix(lc,tq,smoothstep(.02,.13,T.z));}}
-  /* surf washes over the foot of the rocks */
-  lc=mix(lc,vec3(.86,.92,.92),head*smoothstep(6.,1.,dist+leaf.r*5.)*smoothstep(.45,.6,grit.r*.6+leaf.g*.4)*.75);
-  col=mix(col,lc,1.-smoothstep(-2.,2.,sh));
- }
+ if(sh<3.){/* wet sand at the water's edge, and a plain stand-in until the island's own picture is ready */
+  vec4 leaf=nz(p.yx/53.+.3),bush=nz(p/131.+.6);float dist=-sh;vec3 sand=mix(vec3(.60,.50,.36),vec3(.86,.77,.59),smoothstep(2.,10.,dist))*(.86+.2*leaf.g);
+  sand=mix(sand,mix(vec3(.17,.24,.09),vec3(.33,.36,.16),leaf.r)*(.7+.6*bush.g),smoothstep(14.,22.,dist+bush.r*14.-6.)*.95);col=mix(col,sand,1.-smoothstep(-2.,2.,sh));}
  float cl=smoothstep(.5,.74,nz(p/3900.+fl*.0011).g);col*=1.-.3*cl*(1.-st);col=mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.8,.92,1.),st*.55)*(1.-st*.34);
  o=vec4(col,1.);}`;
  const sh=(t,s)=>{const x=G.createShader(t);G.shaderSource(x,s);G.compileShader(x);if(!G.getShaderParameter(x,G.COMPILE_STATUS))throw G.getShaderInfoLog(x);return x};
@@ -1210,6 +1123,133 @@ void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-
    const l=near.length>24?[...near].sort((a,b)=>hypot(a.x-cam.x,a.y-cam.y)-hypot(b.x-cam.x,b.y-cam.y)).slice(0,24):near;l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+100*(o.den?2:o.port||o.home?1:{stone:3,food:4,water:5,wood:6}[o.res]||0)],i*4));G.uniform4fv(U.I,I);PW.fill(0);if(me)pools.slice(0,3).forEach((w,i)=>PW.set([w.x,w.y,w.r,w.k],i*4));G.uniform4fv(U.Q,PW);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform2f(U.fl,blown.x,blown.y);/* swell keeps its phase as the wind turns and the view moves */blown.run=(blown.run+((cam.x-blown.cx)*cos(wind)+(cam.y-blown.cy)*sin(wind))*.045)%TAU;blown.cx=cam.x;blown.cy=cam.y;G.uniform1f(U.run,blown.run);G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.uniform1f(U.st,me?air.storm:0);G.drawArrays(G.TRIANGLES,0,3)};
   c.addEventListener('webglcontextlost',()=>{seaDraw=null;c.style.display='none'})
  }catch(e){console.warn('Water shader unavailable, using simple water.',e);seaDraw=null;c.style.display='none'}})();
+
+/* ---------- islands: each is modelled once as a height field, lit by the sun, and kept as a picture ---------- */
+const landOf=(()=>{const none=()=>null;if(!seaDraw)return none;const C=document.createElement('canvas'),G=C.getContext('webgl2',{premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});if(!G)return none;
+ const COMMON=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+uniform sampler2D N,H;uniform vec4 I;uniform float ty,S;uniform vec2 res,off;uniform vec3 C[2];out vec4 o;
+#define R I.z
+#define sd I.w
+const float TAU=6.2831853;
+uint hh(ivec2 p,uint k){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+k*2246822519u+3266489917u;h=(h^(h>>15))*2246822519u;h=(h^(h>>13))*3266489917u;return h^(h>>16);}
+vec2 h2(ivec2 p,uint k){uint h=hh(p,k);return vec2(h&0xffffu,h>>16)/65535.;}
+float gr(ivec2 c,vec2 f){return dot(h2(c,9u)*2.-1.,f);}
+float gn(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=p-floor(p),u=f*f*f*(f*(f*6.-15.)+10.);return 1.5*mix(mix(gr(i,f),gr(i+ivec2(1,0),f-vec2(1,0)),u.x),mix(gr(i+ivec2(0,1),f-vec2(0,1)),gr(i+ivec2(1),f-1.),u.x),u.y);}
+const mat2 M2=mat2(.8,.6,-.6,.8);
+float fb(vec2 p,int n){float a=.5,s=0.;for(int i=0;i<n;i++){s+=a*gn(p);p=M2*p*2.03+17.3;a*=.5;}return s;}
+/* the same shoreline the sea is drawn to */
+float shore(vec2 q){vec2 p=q+I.xy;float l=length(q),a=atan(q.y,q.x),d=l/(R*(1.+.07*sin(a*3.+sd)+.05*sin(a*5.+sd*2.)));return(d-1.)*R+(textureLod(N,p/410.,0.).r-.5)*24.+(textureLod(N,p/88.,1.).r-.5)*9.;}
+bool is(float t){return abs(ty-t)<.5;}
+/* 0 wild jungle, .. dry and peak wilds come from the seed; 1 port, 2 fort, 3 stone, 4 farm, 5 spring, 6 wood */
+float dry(){return is(0.)?step(.55,fract(sd*2.3+.2)):0.;}
+float peak(){return is(0.)?smoothstep(85.,150.,R)*step(fract(sd*5.1),.65):0.;}
+float amp(){return is(1.)?.035:is(2.)?.05:is(4.)?.03:is(3.)?.16:is(5.)?.13:is(6.)?.13:mix(.15,.36,peak());}
+float headland(vec2 q){return smoothstep(.10,.32,gn(q/(R*.62)+sd*3.7)+.12*gn(q/17.))*(is(1.)?.35:1.);}
+float beach(vec2 q,float hd){return mix(mix(8.,27.,smoothstep(-.35,.45,gn(q/(R*.8)-sd*1.9))),1.5,hd)*clamp(R/110.,.55,1.25);}
+/* 0 on the beach, 1 where plants grow */
+float green(vec2 q,float k,float bw){return smoothstep(-1.5,2.5,k-bw+4.5*gn(q/11.)+2.2*gn(q/4.1)+.8*gn(q/1.3));}
+vec2 pitC(){return vec2(cos(sd+4.),sin(sd+4.))*R*.08;}
+float pit(vec2 q){return length(q-pitC())/R+.055*gn(q/(R*.24)+3.)+.012*gn(q/7.);}
+float ponds(vec2 q){float l=length(q)/R,A=atan(q.y,q.x),an=A-sd-.7*(1.-l)*sin(l*5.+sd)-.12*sin(l*17.+sd);an=mod(an+TAU*.5,TAU)-TAU*.5;float pool=(.27*(1.+.16*sin(A*3.+sd)+.08*sin(A*5.))-l)*R+3.*gn(q/12.),br=abs(an)<1.3?R*(.026+.02*l)-abs(sin(an))*l*R+1.4*gn(q/7.):-99.;return max(pool,br);}
+float felled(vec2 q){vec2 c=vec2(cos(sd+2.),sin(sd+2.))*R*.5,d=normalize(c);float f=smoothstep(R*.27,R*.22,length(q-c)+R*.09*gn(q/16.));float al=dot(q,d),pt=abs(q.x*d.y-q.y*d.x+sin(al/R*7.+sd)*R*.05);return max(f,smoothstep(5.5,3.5,pt)*step(0.,al));}
+/* farm parcels: x crop number (0 none), y distance to the hedge, z furrow coordinate, w path */
+vec4 field(vec2 q){float A=max(R*.27,24.);vec2 f=vec2(cos(sd)*q.x+sin(sd)*q.y,cos(sd)*q.y-sin(sd)*q.x)+3.5*vec2(gn(q/38.),gn(q/38.+9.));float ry=floor(f.y/A+.5),w=A*(1.05+.5*h2(ivec2(ry,sd*40.+3.),1u).y),of=h2(ivec2(ry,sd*40.),1u).x,rx=floor(f.x/w+of);vec2 c=vec2((rx+.5-of)*w,ry*A),d=abs(f-c),h=h2(ivec2(rx,ry+sd*70.),2u);float ed=min(w*.5-d.x,A*.5-d.y);return vec4(length(c)<R*.62?1.+floor(h.x*4.99):0.,ed,h.y>.45?f.y:f.x,abs(f.y-A*.5-2.*gn(q/25.)));}
+float ridged(vec2 p,int n){float a=.55,s=0.,w=1.;for(int i=0;i<n;i++){float v=1.-abs(gn(p))*1.55;v*=v;v*=w;w=clamp(v*1.7,0.,1.);s+=a*v;p=M2*p*2.07+11.7;a*=.5;}return s;}
+/* bare ground height, in the game's own units */
+float ground(vec2 q,float k){float hd=headland(q),r=clamp(k/R,0.,1.),up=smoothstep(.12,.9,r);vec2 w=vec2(gn(q/(R*.45)+sd),gn(q/(R*.45)-sd-5.))*R*.13;
+float h=2.6*smoothstep(0.,16.,k)+.5*gn(q/19.)*smoothstep(2.,14.,k)+amp()*R*(up*.25+up*1.05*ridged((q+w)/(R*.62)+sd,6));
+float cl=hd*smoothstep(-2.,4.,k)*(1.-smoothstep(14.,34.,k));if(cl>0.)h+=cl*(3.+9.*ridged(q/21.+sd,4)*smoothstep(0.,8.,k));
+if(is(3.)){float x=(.47-pit(q))/.058;if(x>0.){float n=min(floor(x),5.),s=n+smoothstep(0.,.22,fract(x))*step(x,5.);h=mix(h,18.-3.4*min(s,5.)+.35*gn(q/2.3),smoothstep(0.,.35,x));}else h=mix(h,18.,smoothstep(-2.6,0.,x)*.8);}
+if(is(5.)){float w0=ponds(q);h=mix(h,min(h,1.6+max(0.,-w0)*.55),smoothstep(-26.,-3.,w0));}
+if(is(4.)){vec4 f=field(q);if(f.x>.5)h+=.8*smoothstep(1.6,.4,f.y)*(1.+.8*gn(q/1.4))+.22*sin(f.z*TAU/3.4)*smoothstep(1.5,3.,f.y);}
+return max(h,0.);}
+`,HIGH=COMMON+`/* pass one: how high everything stands. rg height, b which plant, a depth of water */
+/* how likely a plant is to stand with its foot at q */
+float place(vec2 q){float k=-shore(q);if(k<1.)return 0.;for(int i=0;i<2;i++)if(length(q-C[i].xy)<C[i].z)return 0.;float h=ground(q,k),hd=headland(q),gz=smoothstep(.3,.8,green(q,k,beach(q,hd))),r=k/R;vec2 e=vec2(3.,0);float sl=length(vec2(ground(q+e,k)-h,ground(q+e.yx,k)-h))/3.;
+float open=gn(q/(R*.3)+sd*2.)+.45*gn(q/19.);
+float dn=dry()>.5?.12+.6*smoothstep(-.1,.6,open):is(0.)?mix(1.,.5,smoothstep(.25,.7,open)):is(1.)?.42*(1.-smoothstep(.20,.34,r+.12*gn(q/21.))):is(2.)?.6*(1.-smoothstep(.15,.24,r)):is(3.)?.7:is(4.)?.9:is(5.)?.97:1.;
+dn*=gz*(1.-smoothstep(.72,1.1,sl))*(1.-smoothstep(.70,.95,h/(R*.36))*peak());
+if(is(3.))dn*=step(.51,pit(q));if(is(5.))dn*=step(ponds(q),-3.5);if(is(6.))dn*=step(felled(q),.4);if(is(4.)){vec4 f=field(q);if(f.x>.5)dn=0.;dn*=step(3.6,f.w);}return dn;}
+void crownAt(vec2 q,float sc,uint u,float amt,float lo,float hi,inout float top,inout float id){vec2 P=q/sc;ivec2 c=ivec2(floor(P));float n0=gn(q/4.4+7.),n1=gn(q/2.1+3.),n2=gn(q/1.0),n3=gn(q/.55);
+for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 g=c+ivec2(i,j);vec2 h=h2(g,u),e=h2(g,u+1u);if(e.x>amt)continue;vec2 m=(vec2(g)+.5+(h-.5)*.9)*sc,d=q-m;float a=h.x*3.1;d=mat2(cos(a),sin(a),-sin(a),cos(a))*d;d.x*=1.+.35*h.y;float r=sc*mix(lo,hi,e.y),l=length(d)/r;l*=1.+.24*n0+.30*n1+.16*n2;if(l>=1.)continue;if(e.x/amt>place(m))continue;
+/* a crown is a heap of leaf clumps, not a ball */float z=r*(.75+.70*(1.-l*l))+r*.30*n0+r*.26*n1+.85*n2+.45*n3+.45*r*h.x;if(z>top){top=z;id=.03+.45*h2(g,u+3u).x;}}}
+/* palms: a star of drooping fronds */
+void palmAt(vec2 q,float sc,uint u,float dn,inout float top,inout float id){vec2 P=q/sc;ivec2 c=ivec2(floor(P));for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 g=c+ivec2(i,j);vec2 h=h2(g,u),e=h2(g,u+1u);if(e.x>dn)continue;vec2 d=q-(vec2(g)+.5+(h-.5)*.8)*sc;float r=5.2+2.8*e.y,l=length(d)/r;if(l>=1.05)continue;
+float a=atan(d.y,d.x)+l*l*(.5*h.x-.25)*3.,nf=11.+floor(h.y*4.),ph=a*nf/TAU+h.x*7.,fr=abs(fract(ph)-.5)*2.,wd=(.92-.62*l*l)*(l<.2?2.:1.),lf=.5+.5*sin(l*r*5.2+sign(fract(ph)-.5)*1.3);
+float ln=1.-.28*h2(ivec2(floor(ph),g.x+g.y*71),u+2u).x;if(fr<wd*.8+.1-.16*lf*l&&l<ln){float z=7.5+4.*h.x+r*.42*(1.-1.35*l*l)-1.7*fr*(1.-.4*l)+.16*lf;if(z>top){top=z;id=.53+.45*h.y;}}}}
+void main(){vec2 q=(vec2(gl_FragCoord.x+off.x,res.y-gl_FragCoord.y-off.y)-res*.5)/S;float k=-shore(q);if(k<-6.){o=vec4(0);return;}
+float h=ground(q,k),hd=headland(q),bw=beach(q,hd),gz=green(q,k,bw),r=k/R;float top=0.,id=0.,wd=0.;
+vec2 e=vec2(3.,0);float sl=length(vec2(ground(q+e,k)-h,ground(q+e.yx,k)-h))/3.;float pd=9.;
+if(is(3.)){pd=pit(q);wd=max(0.,(.155-pd)*R);}if(is(5.))wd=max(0.,ponds(q));
+if(is(4.)){vec4 f=field(q);float hg=f.x>.5?smoothstep(1.3,.5,f.y):0.;if(hg>.1&&gn(q/9.)>-.35){top=1.6*hg+.7*gn(q/1.2);id=.2;}}
+if(k>1.){crownAt(q,6.,40u,.95,.38,.62,top,id);crownAt(q,11.5,10u,is(6.)?1.:.9,is(6.)?.40:.38,is(6.)?.54:.68,top,id);}
+/* shrubs run out onto the sand, palms lean along the shore and rise through the canopy */
+float sb=smoothstep(-7.,1.,k-bw)*(1.-smoothstep(3.,16.,k-bw))*(1.-smoothstep(.6,1.,sl))*(wd>0.?0.:1.);if(sb>.02)crownAt(q,4.,70u,.42*sb,.28,.5,top,id);
+float pb=(smoothstep(-6.,2.,k-bw)*(1.-smoothstep(8.,24.,k-bw))*.5+(is(0.)||is(5.)||is(4.)?.16:is(1.)?.10:.03)*step(3.,k-bw))*(is(6.)?.35:is(3.)?.5:1.)*(1.-smoothstep(.6,.95,sl));if(is(6.))pb*=1.-felled(q);if(is(4.)){vec4 f=field(q);if(f.x>.5)pb=0.;}if(is(3.)&&pd<.52)pb=0.;if(is(2.)&&r>.2)pb=0.;if(is(1.)&&r>.3)pb=0.;
+if(k>4.&&pb>.01&&wd<=0.){float cl=1.;for(int i=0;i<2;i++)cl*=step(C[i].z+5.,length(q-C[i].xy));if(C[0].z+C[1].z<=0.)cl=1.;palmAt(q,15.,90u,pb*cl,top,id);}
+float z=clamp((h+max(top,0.))/160.,0.,.9999)*255.;o=vec4(floor(z)/255.,fract(z),id>0.?id:0.,clamp(wd/40.,0.,1.));}
+`,LIGHT=COMMON+`/* pass two: colour, sun, cast shadow and shade, all read from the heights of pass one */
+vec4 T(ivec2 c){return texelFetch(H,clamp(c,ivec2(0),ivec2(res)-1),0);}
+float Z(vec4 t){return(t.r*255.+t.g)/255.*160.;}
+float Zc(ivec2 c){return Z(T(c));}
+vec3 lin(float r,float g,float b){return pow(vec3(r,g,b)/255.,vec3(2.2));}
+void main(){ivec2 c=ivec2(gl_FragCoord.xy+vec2(off.x,off.y));vec2 q=vec2(float(c.x)+.5-res.x*.5,res.y*.5-float(c.y)-.5)/S;float k=-shore(q);if(k<-4.){o=vec4(0);return;}
+vec4 t=T(c);float h=Z(t),id=t.b;bool tree=id>.02;float wd=t.a*40.;ivec2 X=ivec2(1,0),Y=ivec2(0,1);
+vec2 d1=vec2(Zc(c+X)-Zc(c-X),Zc(c-Y)-Zc(c+Y))*S*.5;ivec2 X4=X*int(S*1.7),Y4=Y*int(S*1.7);vec2 d4=vec2(Zc(c+X4)-Zc(c-X4),Zc(c-Y4)-Zc(c+Y4))*S*.5/float(X4.x);
+vec3 L=normalize(vec3(-.50,-.62,.74));vec2 ld=normalize(L.xy);float tl=L.z/length(L.xy);
+float g0=ground(q,k),gx=ground(q+vec2(2.,0),k)-g0,gy=ground(q+vec2(0,2.),k)-g0;vec2 gs=vec2(gx,gy)*.5;float sl=length(gs);
+float hd=headland(q),bw=beach(q,hd),gz=green(q,k,bw);
+float n1=gn(q/2.1),n2=gn(q/.8),n3=gn(q/7.3+4.),n4=gn(q/27.+8.),sp=h2(ivec2(floor(q*S)),5u).x-.5;
+/* sand: pale and dry above the tide, dark and smooth where the sea has been */
+vec3 al=mix(lin(180.,158.,120.),lin(200.,183.,147.),.5+.5*n3+.25*n4)*(1.+.10*n1+.10*n2+.16*sp);float wet=1.-smoothstep(1.5,7.5+2.5*n3,k);al=mix(al,lin(128.,106.,76.)*(1.+.05*n1),wet*.9);
+float tide=abs(k-8.5-2.6*n3-1.2*n1);al=mix(al,lin(92.,78.,52.),smoothstep(1.1,.2,tide)*smoothstep(-.1,.35,gn(q/3.3+20.))*.75);
+float shell=step(.9965,h2(ivec2(floor(q*2.2)),6u).x);al=mix(al,vec3(.9),shell*.5*(1.-wet));
+/* turf and bare soil */
+vec3 turf=mix(lin(84.,90.,46.),lin(122.,114.,66.),clamp(.5+.8*n4+.35*n3,0.,1.));turf=mix(turf,lin(150.,132.,86.),dry()*.65);turf*=1.+.22*n1+.22*n2+.25*sp;vec3 soil=mix(lin(134.,106.,72.),lin(104.,82.,56.),.5+.5*n3)*(1.+.12*n1+.14*n2+.16*sp);
+turf=mix(turf,soil,smoothstep(.12,.42,n3*.7+n1*.35+.1));al=mix(al,turf,gz);
+float r=k/R;if(is(1.))al=mix(al,soil*1.08,smoothstep(.18,.30,r+.05*n3)*smoothstep(-.18,.22,n4+.45*n3+.25*n1)*.9);
+if(is(2.))al=mix(al,mix(soil,lin(140.,130.,112.),.5),smoothstep(.16,.24,r)*.85);
+/* rock: where it is steep, on headlands, in the quarry */
+float ro=smoothstep(.52,.86,sl+.18*n1+.12*n3);ro=max(ro,hd*(1.-smoothstep(13.,24.,k+4.*n3))*smoothstep(-3.,0.,k));ro=max(ro,peak()*smoothstep(.62,.8,g0/(R*.36)+.12*n3));float qd=9.;if(is(3.)){qd=pit(q);ro=max(ro,smoothstep(.56,.49,qd+.02*n1));}
+vec3 rk=mix(lin(126.,116.,104.),lin(162.,152.,136.),.5+.5*n3);if(is(3.))rk=mix(lin(140.,133.,118.),lin(172.,165.,149.),.5+.5*n1);rk*=1.+.16*sin(g0*1.9+2.2*n3+n1)*smoothstep(.4,.9,sl);float cr=abs(gn(vec2(q.x*.8+q.y*.35,q.y*.5-q.x*.2)/4.6+30.+.5*n3));rk*=mix(.68,1.,smoothstep(0.,.06,cr));rk*=1.+.13*fb(q/6.+3.,4)*2.;rk*=1.+.20*n2+.18*sp;rk=mix(rk,lin(108.,112.,62.),smoothstep(.15,.55,n4+.4*n1)*.45*(1.-smoothstep(.5,.9,sl))*(is(3.)?0.:1.));rk=mix(rk,rk*.55,(1.-smoothstep(0.,4.5,k))*.9);al=mix(al,rk,ro);
+if(is(6.)){float f=felled(q)*gz;al=mix(al,mix(soil,lin(158.,134.,92.),.5+.5*n1),f*.9);}
+if(is(4.)){vec4 f=field(q);if(f.x>.5){float a=smoothstep(1.,1.9,f.y),fw=.5+.5*sin(f.z*TAU/3.4);vec3 cc=f.x<1.5?mix(lin(158.,128.,66.),lin(186.,156.,88.),fw):f.x<2.5?mix(lin(92.,70.,48.),lin(128.,98.,66.),fw):f.x<3.5?mix(lin(84.,72.,44.),lin(92.,122.,48.),smoothstep(.3,.7,fw)):f.x<4.5?mix(lin(96.,80.,50.),lin(142.,150.,70.),smoothstep(.25,.6,fw)):lin(112.,126.,58.);cc*=1.+.16*n1+.2*n2+.2*sp+.12*n4;al=mix(mix(soil,turf,.5),cc,a);ro=0.;}al=mix(al,soil*1.3,smoothstep(2.9,1.7,f.w+.5*n1)*gz);}
+/* plants: every tree its own green, lighter at the crown, darker in its folds */
+float am=1.;if(tree){bool pm=id>.5;float u=fract(id*37.7),v=fract(id*91.3);vec3 a=mix(lin(43.,58.,30.),lin(74.,86.,42.),u);a=mix(a,lin(98.,98.,52.),step(.88,v)*.7);a=mix(a,lin(36.,54.,36.),is(6.)?.65*step(.3,v)+.1:step(v,.16)*.7);a=mix(a,lin(112.,104.,62.),dry()*.5);if(pm)a=mix(lin(66.,82.,38.),lin(100.,108.,54.),u);float hz=h-g0;a*=.62+.055*min(hz,11.)+.20*n2+.12*n1+.12*sp;a*=1.+.16*n4;al=a;}
+vec3 n=normalize(vec3(-(d1*(tree?.62:.85)+d4*(tree?.30:.15)),1.));if(!tree)n=normalize(n+vec3(n1,n3,0.)*.06*(1.+2.*ro));
+float nl=max(dot(n,L),0.);
+/* march towards the sun */
+float vis=1.,s=.7;for(int i=0;i<62;i++){float hs=Zc(c+ivec2(vec2(ld.x,-ld.y)*s*S));vis=min(vis,1.-(hs-h-.12-s*tl)/(s*.10+.55));if(vis<=0.)break;s+=max(.42,s*.062);}vis=clamp(vis,0.,1.);
+float ao=0.;for(int i=0;i<18;i++){float a=float(i)*2.39996+sp*.6,l=.9*pow(1.19,float(i));float hs=Zc(c+ivec2(vec2(cos(a),sin(a))*l*S));ao+=clamp((hs-h)/(l*1.15+.4),0.,1.);}ao=1.-.92*pow(ao/18.,.75);
+vec3 sun=vec3(2.72,2.46,2.0),sky=vec3(.36,.45,.58);vec3 col=al*(sun*nl*vis+sky*ao*(.65+.35*n.z)+vec3(.16,.13,.08)*ao);
+if(tree)col+=al*vec3(.35,.38,.12)*max(0.,dot(normalize(vec3(d4,.6)),-L))*vis*.4;
+/* pools */
+if(wd>0.){float a=smoothstep(0.,.9,wd);vec3 deep=is(3.)?lin(38.,120.,122.):lin(18.,66.,74.),sh=is(3.)?lin(120.,178.,164.):lin(96.,112.,78.);vec3 w=mix(sh,deep,1.-exp(-wd*(is(3.)?.16:.20)));w*=(1.35*vis+.55)*(.9+.1*n3);float gl=pow(max(0.,gn(q/3.1+gn(q/9.)*1.5)),5.)*2.;w+=gl*vis*.35;col=mix(col,w,a);}
+col=col/(1.+col*.20);col=pow(clamp(col*1.06,0.,1.),vec3(1./2.2));
+float A=smoothstep(-1.8,1.6,k);o=vec4(col*A,A);}
+`;
+ try{const sh=(t,s)=>{const x=G.createShader(t);G.shaderSource(x,s);G.compileShader(x);return x},pr=f=>{const p=G.createProgram();G.attachShader(p,sh(G.VERTEX_SHADER,`#version 300 es
+void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`));const x=sh(G.FRAGMENT_SHADER,f);G.attachShader(p,x);G.linkProgram(p);p.x=x;return p},progs=[pr(HIGH),pr(LIGHT)],ext=G.getExtension('KHR_parallel_shader_compile');
+ G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,NS,NS,0,G.RGBA,G.UNSIGNED_BYTE,noiseData);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
+ const T=G.createTexture(),F=G.createFramebuffer(),TILE=320,cache=new Map();C.width=C.height=TILE;let job=null,ready=0,dead=0,fine=devicePixelRatio>1.3?3.2:2.7,U,batch=1,tick=0,slow=0;C.addEventListener('webglcontextlost',()=>{dead=1});
+ const typeOf=o=>o.den?2:o.port||o.home?1:{stone:3,food:4,water:5,wood:6}[o.res]||0,keyOf=o=>o.i+'/'+typeOf(o)+'/'+(o.port?o.name:''),
+  boot=()=>{if(ext&&!progs.every(p=>G.getProgramParameter(p,ext.COMPLETION_STATUS_KHR)))return 0;for(const p of progs)if(!G.getProgramParameter(p,G.LINK_STATUS))throw G.getShaderInfoLog(p.x)||G.getProgramInfoLog(p);U=progs.map(p=>Object.fromEntries(['N','H','I','ty','S','res','off','C'].map(k=>[k,G.getUniformLocation(p,k)])));return ready=1},
+  begin=(o,key)=>{const S=min(fine,G.getParameter(G.MAX_TEXTURE_SIZE)/(o.r*2.5)),n=Math.ceil(o.r*2.5*S),c=document.createElement('canvas');c.width=c.height=n;const ty=typeOf(o);G.activeTexture(G.TEXTURE1);G.bindTexture(G.TEXTURE_2D,T);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,n,n,0,G.RGBA,G.UNSIGNED_BYTE,null);for(const k of[G.TEXTURE_MIN_FILTER,G.TEXTURE_MAG_FILTER])G.texParameteri(G.TEXTURE_2D,k,G.NEAREST);
+   const clear=new Float32Array(6);if(ty===0&&!o.site&&(o.i??0)%5===2&&o.r>95)clear.set([0,0,36*min(1.2,o.r/130)]);if(o.tr)clear.set([cos(o.s)*o.r*.55,sin(o.s)*o.r*.55,17],3);
+   progs.forEach((p,i)=>{G.useProgram(p);const u=U[i];G.uniform1i(u.N,0);G.uniform1i(u.H,1);G.uniform4f(u.I,o.x,o.y,o.r,o.s%TAU);G.uniform1f(u.ty,ty);G.uniform1f(u.S,S);G.uniform2f(u.res,n,n);G.uniform3fv(u.C,clear)});
+   const steps=[];for(const pass of[0,1])for(let y=0;y<n;y+=TILE)for(let x=0;x<n;x+=TILE)steps.push([pass,x,y]);job={o,key,c,x:c.getContext('2d'),n,S,steps,i:0,t0:performance.now(),fence:null,wait:null}},
+  tile=()=>{const[pass,x,y]=job.steps[job.i++],w=min(TILE,job.n-x),h=min(TILE,job.n-y);G.useProgram(progs[pass]);if(!pass){G.bindFramebuffer(G.FRAMEBUFFER,F);G.framebufferTexture2D(G.FRAMEBUFFER,G.COLOR_ATTACHMENT0,G.TEXTURE_2D,T,0);G.activeTexture(G.TEXTURE1);G.bindTexture(G.TEXTURE_2D,null);G.uniform2f(U[0].off,0,0);G.viewport(0,0,job.n,job.n);G.enable(G.SCISSOR_TEST);G.scissor(x,y,w,h);G.drawArrays(G.TRIANGLES,0,3);G.disable(G.SCISSOR_TEST)}
+   else{G.bindFramebuffer(G.FRAMEBUFFER,null);G.activeTexture(G.TEXTURE1);G.bindTexture(G.TEXTURE_2D,T);G.uniform2f(U[1].off,x,y);G.viewport(0,0,TILE,TILE);G.drawArrays(G.TRIANGLES,0,3);/* picture rows run downward, GL rows upward */job.x.drawImage(C,0,TILE-h,w,h,x,job.n-y-h,w,h)}},
+  finish=()=>{const{c,n,S,key,o}=job,d=document.createElement('canvas'),q=.3;d.width=d.height=Math.ceil(n*q);const x=d.getContext('2d');x.drawImage(c,0,0,d.width,d.height);x.globalCompositeOperation='source-in';x.fillStyle='#07141d';x.fillRect(0,0,d.width,d.height);cache.set(key,{c,d,w:n/S,o});const ms=performance.now()-job.t0;if(ms>6000&&fine>1.4)fine=max(1.4,fine*.7);job=null;
+   /* keep the nearest pictures, let the rest go */let px=0;for(const v of cache.values())px+=v.c.width**2;while(px>42e6&&cache.size>3){let far,m=-1;for(const[k,v]of cache){const q=hypot(v.o.x-cam.x,v.o.y-cam.y);if(q>m){m=q;far=k}}px-=cache.get(far).c.width**2;cache.delete(far)}};
+ /* a little work each frame, never waiting on the graphics card */
+ const work=()=>{if(dead||mode==='title'&&!me&&++tick%2)return;if(!ready&&!boot())return;if(!job){let b,m=2300;for(const o of WORLD){const q=hypot(o.x-cam.x,o.y-cam.y)-o.r;if(q<m&&!cache.has(keyOf(o))){m=q;b=o}}if(b)begin(b,keyOf(b));return}
+  if(job.fence){const st=G.clientWaitSync(job.fence,0,0);if(st===G.TIMEOUT_EXPIRED){if(++slow>2)batch=1;return}G.deleteSync(job.fence);job.fence=null;batch=slow?1:min(6,batch+1);slow=0}
+  if(job.i>=job.steps.length)return finish();for(let k=0;k<batch&&job.i<job.steps.length;k++)tile();job.fence=G.fenceSync(G.SYNC_GPU_COMMANDS_COMPLETE,0);G.flush()};
+ const get=o=>dead?null:cache.get(keyOf(o));get.work=()=>{try{work()}catch(e){console.warn('Island pictures unavailable.',e);dead=1}};get.busy=()=>!dead&&(!ready||!!job||WORLD.some(o=>hypot(o.x-cam.x,o.y-cam.y)-o.r<900&&!cache.has(keyOf(o))));get.info=()=>({n:cache.size,job:job&&job.i+'/'+job.steps.length,fine,dead});return get}catch(e){console.warn('Island pictures unavailable.',e);return none}})();
+/* lays an island's picture on the sea; storms darken it with the water */
+function layLand(o){const L=landOf(o);if(!L)return false;g.drawImage(L.c,o.x-L.w/2,o.y-L.w/2,L.w,L.w);const k=me?air.storm*.5:0;if(k>.02){g.globalAlpha=k;g.drawImage(L.d,o.x-L.w/2,o.y-L.w/2,L.w,L.w);g.globalAlpha=1}return true}
 
 /* ---------- painted sprites, made once and reused ---------- */
 const sprites={},paint=(key,w,h,q,fn)=>sprites[key]||(sprites[key]=(()=>{const c=document.createElement('canvas');c.width=Math.ceil(w*q);c.height=Math.ceil(h*q);const x=c.getContext('2d');x.scale(q,q);x.translate(w/2,h/2);let n=11;x.R=()=>{n=n*16807%2147483647;return n/2147483647};fn(x);c.w=w;c.h=h;return c})());
@@ -1389,7 +1429,7 @@ function dress(o){if(!o.deco){let q=(o.i??0)*7919+Math.round(o.r*31)+17;const R=
   for(let i=0,n=2+o.r/15;i<n;i++)at(R()*TAU,1.02+R()*.12,'rock',R()*6|0,.55+R()*.75);for(let i=0,n=1+o.r/34;i<n;i++)at(R()*TAU,.86+R()*.08,'rock',R()*6|0,.4+R()*.5);for(let i=0,n=o.r/75;i<n;i++)at(R()*TAU,.9+R()*.04,'log',R()*3|0,.5+R()*.4);for(let i=0,n=4+o.r/7;i<n;i++)at(R()*TAU,.74+R()*.09,R()<.55?'grass':'bush',R()*5|0,.6+R()*.55,(R()-.5)*.8);
   if(!built&&!o.res&&!o.site){const w=(o.i??0)%5;if(w===0)at(R()*TAU,.99,'wreck',0,min(1,o.r/120));if(w===2&&o.r>95)l.push({x:0,y:0,t:'ruin',v:0,k:min(1.2,o.r/130),a:0});if(w===3)at(R()*TAU,.8,'camp',0,.95)}
   l.sort((a,b)=>(b.wet||0)-(a.wet||0));o.deco=l}
- g.save();g.translate(o.x,o.y);for(const d of o.deco){if(d.wet&&d.t==='rock'){g.globalAlpha=.55+.2*sin(time*1.6+d.a*3);softly(g,'#e9fffb',d.x,d.y,(13+1.8*sin(time*1.6+d.a*3))*d.k,1);g.globalAlpha=1}g.save();g.translate(d.x,d.y);g.rotate(d.t==='rock'?0:d.a);put(g,DECO[d.t](d.v),d.k);g.restore();if(d.t==='camp'){const X=d.x+cos(d.a)*24*d.k,Y=d.y+sin(d.a)*24*d.k;g.globalCompositeOperation='lighter';g.globalAlpha=.55+.15*sin(time*11);softly(g,'#ff8a1f',X,Y,7,0);g.globalAlpha=.8;softly(g,'#ffd98a',X,Y-1,3.4,0);g.globalCompositeOperation='source-over';g.globalAlpha=1}}g.restore()}
+ g.save();g.translate(o.x,o.y);for(const d of o.deco){if(o.laid&&(d.t==='bush'||d.t==='grass'||d.t==='rock'&&!d.wet))continue;if(d.wet&&d.t==='rock'){g.globalAlpha=.55+.2*sin(time*1.6+d.a*3);softly(g,'#e9fffb',d.x,d.y,(13+1.8*sin(time*1.6+d.a*3))*d.k,1);g.globalAlpha=1}g.save();g.translate(d.x,d.y);g.rotate(d.t==='rock'?0:d.a);put(g,DECO[d.t](d.v),d.k);g.restore();if(d.t==='camp'){const X=d.x+cos(d.a)*24*d.k,Y=d.y+sin(d.a)*24*d.k;g.globalCompositeOperation='lighter';g.globalAlpha=.55+.15*sin(time*11);softly(g,'#ff8a1f',X,Y,7,0);g.globalAlpha=.8;softly(g,'#ffd98a',X,Y-1,3.4,0);g.globalCompositeOperation='source-over';g.globalAlpha=1}}g.restore()}
 /* the keep at the heart of a stronghold */
 function keepArt(x,D,dead,R){x.save();x.shadowColor='#04080a';x.shadowBlur=12;x.fillStyle='#04080a90';x.translate(8,11);x.rotate(D);x.fillRect(-27,-22,54,44);x.restore();x.save();x.rotate(D);for(const[a,b]of[[-25,-20],[25,-20],[-25,20],[25,20]]){const G=x.createRadialGradient(a-3,b-4,1,a,b,10);G.addColorStop(0,'#d0c7b2');G.addColorStop(1,'#6a6355');x.fillStyle=G;x.beginPath();x.arc(a,b,9.5,0,TAU);x.fill()}
  let G=x.createLinearGradient(-26,-21,26,21);G.addColorStop(0,'#b9b09d');G.addColorStop(1,'#6a6355');x.fillStyle=G;x.fillRect(-26,-21,52,42);x.fillStyle='#4a4338';x.fillRect(-21,-16,42,32);for(let i=0;i<8;i++){x.fillStyle=mix(dead?'#3a3028':'#7b6a50',.78+R()*.4);x.fillRect(-20.4,-15.6+i*3.95,40.8,3.6)}for(let i=0;i<11;i++)for(const e of[-1,1]){if(dead&&R()<.45)continue;x.fillStyle='#d6cdb8';if(i%2===0){x.fillRect(-26+i*4.75,e<0?-21:17,4.4,4)}if(i<9&&i%2===0)x.fillRect(e<0?-26:22,-21+i*4.75,4,4.4)}
@@ -1453,9 +1493,10 @@ function draw(){
   if(!p.g){g.globalAlpha=min(1,a*2);g.fillStyle=p.c==='#c98d55'?'#6d4a2a':p.c;g.save();g.translate(p.x,p.y);g.rotate(p.vx*.1+p.t*9);g.fillRect(-p.r*1.5,-p.r*.35,p.r*3,p.r*.7);g.restore();return}
   g.globalAlpha=a*(p.low?.5:.8);softly(g,p.c,p.x,p.y,p.r,p.v??=random()*3|0)};
  bits.forEach(p=>p.low&&far(p)<V&&bit(p));g.globalAlpha=1;
+ landOf.work?.();for(const o of near)o.laid=layLand(o);
  if(!berthed)for(const o of near)if(o.port||o.home)pier(o);
  for(const o of near){if(!seaDraw){blob(o,.98,'#cdb27f');blob(o,.7,'#5b7a3a');blob({...o,s:o.s+1},.48,'#3f6230')}dress(o);if(o.port||o.home||o.den)town(o);else if(o.res)put2(o);
-  if(!o.home&&!o.den&&o.res!=='wood'&&o.res!=='stone')for(const[a,b,k]of o.palms){const l=hypot(a,b)/o.r,v=!seaDraw?1:o.res==='food'?.70/max(.01,l):o.port?.66/max(.01,l):o.res==='water'?max(1,.4/max(.01,l)):1;/* clear of fields, streets and pools */palmTree(o.x+a*v,o.y+b*v,k*(seaDraw?.72*min(1,o.r/95):.85),a)}if(o.tr&&far(o)<V+o.r&&!S.dug.includes(WORLD.indexOf(o)))cross(o)}
+  if(!o.laid&&!o.home&&!o.den&&o.res!=='wood'&&o.res!=='stone')for(const[a,b,k]of o.palms){const l=hypot(a,b)/o.r,v=!seaDraw?1:o.res==='food'?.70/max(.01,l):o.port?.66/max(.01,l):o.res==='water'?max(1,.4/max(.01,l)):1;/* clear of fields, streets and pools */palmTree(o.x+a*v,o.y+b*v,k*(seaDraw?.72*min(1,o.r/95):.85),a)}if(o.tr&&far(o)<V+o.r&&!S.dug.includes(WORLD.indexOf(o)))cross(o)}
  if(!berthed)wildlife(x0,y0,hw,hh,V);if(!berthed&&squid)squidBody();if(me&&!berthed)grounds(hw,hh,V);if(!berthed)for(const o of near)if(o.port||o.home||o.den)sign(o,z);
  for(const c of crates){if(far(c)>V)continue;if(c.plank||c.raft){drift(c);continue}g.save();g.translate(c.x,c.y+sin(time*2+c.p)*2);g.rotate(c.p+sin(time+c.p)*.15);const sk=min(1,c.t/4);g.globalAlpha=min(1,.25+sk,(V-far(c))/70)*(c.t<.6?c.t/.6:1);{const u=(.6+.4*sk)*(1+min(.5,((c.m||1)-1)*.14));g.scale(u,u)}/* bigger when several have joined */g.save();g.globalAlpha*=.5;softly(g,'#d8fbf6',0,0,13,1);g.restore();put(g,crateArt(c.heal?1:0));if(c.good){g.fillStyle=GOODS[c.good].c;g.fillRect(-4.5,-4.5,9,9);g.strokeStyle='#2a1b10';g.lineWidth=1;g.strokeRect(-4.5,-4.5,9,9)}if(sk<1){g.globalAlpha*=.75*(1-sk);softly(g,'#0b3a4a',0,0,11,0)}g.restore()}
  if(me&&live(me)&&mode==='play'&&!line)for(const e of new Set(me.mounts.map(m=>m.side)))for(const R of new Set(me.mounts.filter(m=>m.side===e).map(m=>m.G.range))){const rd=me.mounts.some(m=>m.side===e&&m.G.range===R&&m.cd<=0),m=me.a+DIR[e];const G=g.createRadialGradient(me.x,me.y,R*.15,me.x,me.y,R),a=rd?'2b':'10';G.addColorStop(0,'#ffffff00');G.addColorStop(1,'#ffffff'+a);g.fillStyle=G;g.beginPath();g.moveTo(me.x,me.y);g.arc(me.x,me.y,R,m-.38,m+.38);g.closePath();g.fill();if(me.mounts.some(m=>m.side===e&&m.G.lob&&m.G.range===R)){g.strokeStyle=rd?'#ffb21f40':'#ffb21f18';g.lineWidth=GUNS.mortar.lob*1.2;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}/* where mortar shells burst */g.strokeStyle=rd?'#ffffff80':'#ffffff2e';g.lineWidth=1.5;g.beginPath();g.arc(me.x,me.y,R,m-.38,m+.38);g.stroke()}
@@ -1826,7 +1867,7 @@ function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={costOf,priceOf,party,raidTier,touch,halves,spine,STORY,storyTick,course,get talk(){return talk},hostile2:(a,b)=>hostile(a,b),get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,whale,gain,capt,points,needXp,handLv,handNeed,wage,rouse,get squid(){return squid},set squidT(v){squidT=v},prey,CHESTS,PERKS,NEED,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,CHEST,ringOf,GROUNDS,FISH,cast,get line(){return line},GUNS,DECKS,fire,weigh,player,ammoMax,roomCap,berths,armour,fits,fitOf,findRoom,plateSlots,box,squares,yardView,cellOn,SHIPS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
+window.game={landOf,costOf,priceOf,party,raidTier,touch,halves,spine,STORY,storyTick,course,get talk(){return talk},hostile2:(a,b)=>hostile(a,b),get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,whale,gain,capt,points,needXp,handLv,handNeed,wage,rouse,get squid(){return squid},set squidT(v){squidT=v},prey,CHESTS,PERKS,NEED,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,CHEST,ringOf,GROUNDS,FISH,cast,get line(){return line},GUNS,DECKS,fire,weigh,player,ammoMax,roomCap,berths,armour,fits,fitOf,findRoom,plateSlots,box,squares,yardView,cellOn,SHIPS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},get siege(){return siege},cover,get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
 }
 </script>
 </body>
