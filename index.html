@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.39 2026-12-23">
+<meta name="version" content="1.40 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1060,12 +1060,13 @@ void main(){
  vec3 L=normalize(vec3(-.5,-.62,.62)),col=vec3(0);
  if(sh>-3.){
   /* the open sea: big slow patches bend the smaller waves, and no two layers share an angle or a size */
-  vec4 A0=wv(p,5130.,vec2(.891,.454),vec2(0)),B0=wv(p,1370.,vec2(.292,.956),fl*.0011),W0=wv(p,610.,vec2(-.469,.883),fl*.006);
-  vec2 wp=p+W0.rg*26.+B0.rg*34.,sd=vec2(-fl.y,fl.x);
-  vec4 a=wv(wp,431.,vec2(.819,.574),fl*.013),b=wv(wp,193.,vec2(-.208,.978),fl*.021+sd*.012),c=wv(wp,83.,vec2(.545,-.839),fl*.034-sd*.02),d4=wv(p,37.,vec2(-.743,-.669),fl*.07+sd*.03);
+  vec4 A0=wv(p,5130.,vec2(.891,.454),vec2(0)),B0=wv(p,1370.,vec2(.292,.956),fl*.0011),W0=wv(p,610.,vec2(-.469,.883),fl*.016);
+  float ph=dot(p-cam,wd)*.034+run-t*1.35+W0.g*3.+B0.r*4.;/* the long swell rolling downwind; it carries the small waves back and forth as it goes by */
+  vec2 sd=vec2(-fl.y,fl.x),wp=p+W0.rg*26.+B0.rg*34.+wd*sin(ph)*7.;
+  /* each layer runs its own way across the others, so crests keep forming and falling apart */
+  vec4 a=wv(wp,431.,vec2(.819,.574),-fl*.042+sd*.012),b=wv(wp,193.,vec2(-.208,.978),-fl*.085-sd*.062),c=wv(wp,83.,vec2(.545,-.839),-fl*.15+sd*.16),d4=wv(p,37.,vec2(-.743,-.669),-fl*.13-sd*.26);
   float gust=clamp(.62+.42*B0.r+.3*A0.g,.25,1.3),far=.5+.5*clamp(A0.r+.45*B0.g,-1.,1.);
-  float ph=dot(p-cam,wd)*.03+run-t*1.1+W0.g*4.+B0.r*5.;
-  vec2 g=(a.ba*.17+b.ba*.21+c.ba*.19*gust+d4.ba*.13*gust)+wd*cos(ph)*(.025+.07*st)*(.6+.8*W0.r);g*=1.+st*.7;
+  vec2 g=(a.ba*.25+b.ba*.3+c.ba*.22*gust+d4.ba*.14*gust)+wd*cos(ph)*(.055+.08*st)*(.75+.7*W0.r);g*=1.+st*.7;
   vec3 M=normalize(vec3(-g,1.));
   float dep=clamp(sh/150.+(mid.g-.5)*.25,0.,1.);
   vec3 deep=mix(vec3(.012,.135,.215),vec3(.02,.235,.30),far);
@@ -1074,7 +1075,7 @@ void main(){
   float ca=1.-min(1.,abs(wv(p+g*60.,151.,vec2(.36,.933),vec2(t*.008)).r-wv(p-g*50.,127.,vec2(-.9,.436),vec2(-t*.009)).g)*.9);
   shal+=vec3(.5,.62,.5)*pow(ca,22.)*.28*(1.-dep);
   col=mix(shal,deep,smoothstep(.18,1.,dep));
-  col*=.74+.42*clamp(dot(M,L)/L.z,0.,2.);
+  col*=.74+.42*clamp(dot(M,L)/L.z,0.,2.);col*=1.+dep*(.13*sin(ph)*(.6+.6*W0.r)+.11*b.r+.09*a.r);/* crests catch the light, troughs fall dark */
   float slope=1.-M.z;col+=vec3(.20,.31,.36)*slope*1.5;
   vec3 H=normalize(normalize(vec3(-.3,-.38,1.))+vec3(0,0,1));
   col+=vec3(1.,.95,.82)*pow(max(dot(M,H),0.),420.)*.55*(1.-st*.85);
