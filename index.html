@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.32 2026-12-23">
+<meta name="version" content="1.33 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -427,7 +427,7 @@ function flotsam(x,y){const n=3+random()*3|0,g=20+danger(x,y)*90;for(let i=0;i<n
 const treasures=()=>WORLD.map((o,i)=>i).filter(i=>WORLD[i].tr&&!S.dug.includes(i));
 function clue(){const i=treasures().filter(i=>!S.clues.includes(i)).sort((a,b)=>hypot(WORLD[a].x-me.x,WORLD[a].y-me.y)-hypot(WORLD[b].x-me.x,WORLD[b].y-me.y))[0];if(i===undefined)return false;S.clues.push(i);return true}
 /* robbing the Crown or a merchant makes you wanted */
-function crime(s,n){if(s.sov||s.fac!=='crown'&&s.fac!=='merchant')return;if(s.fac==='crown'&&!n){s.angry=time+25;return}/* no fine for shooting back at the Crown, only for sinking her ships */const first=!s.wronged;s.wronged=1;s.angry=time+25;if(first||n){const w=S.wanted;S.wanted=min(5,w+1);calmT=60;if(!w)say('The Crown wants your head!')}}
+function crime(s,n){if(s.sov){if((s.hunt||0)<time)say('The King’s Fury turns on you!');s.hunt=time+GRUDGE;return}if(s.fac!=='crown'&&s.fac!=='merchant')return;if(s.fac==='crown'&&!n){s.angry=time+25;return}/* no fine for shooting back at the Crown, only for sinking her ships */const first=!s.wronged;s.wronged=1;s.angry=time+25;if(first||n){const w=S.wanted;S.wanted=min(5,w+1);calmT=60;if(!w)say('The Crown wants your head!')}}
 
 const portNear=(x,y,R)=>PORTS.find(p=>hypot(p.x-x,p.y-y)<p.r+R);
 function attract(){clear();me=null;isles=[{x:900,y:-560,r:130,s:2,palms:[[0,0,1],[40,20,1.1],[-30,35,.9]]},{x:-300,y:620,r:110,s:5,palms:[[0,10,1],[-35,-15,1]]}];
@@ -521,13 +521,18 @@ function flagship(dt){let v=S.sov;if(!v||v.i>=PATROL.length){const i=Math.floor(
  const s=ships.find(s=>s.sov);if(s){if(s.sink)v.down=S.clock;return}
  /* out of sight it keeps to the same line at the same pace */const ring=circling(v,v.x,v.y,dt),[x,y]=ring||PATROL[v.i],q=hypot(x-v.x,y-v.y),st=37*dt;if(!ring&&q<=st)nextLeg(v);else{v.x+=(x-v.x)/q*st;v.y+=(y-v.y)/q*st}if(ring)v.hp=min(1,v.hp+REFIT*dt);
  if(hypot(v.x-me.x,v.y-me.y)<2200){const f=foe('sovereign',1,'crown');Object.assign(f,{x:v.x,y:v.y,a:Math.atan2(y-v.y,x-v.x),sov:1,key:'sovereign',lair:v,cloth:'#24427a',hull:'#2b2a33',flag:'#e3c15a'});f.hp=f.max*v.hp;ships.push(f);say('The King’s Fury is close. Keep out of its broadsides!')}}
-function think(s,dt){if(s.sov)return patrol(s,dt);if(s.hulk){s.sail=0;return 0}let o,want=s.a;
- if(!me||s.me)o=nearest(s);
+/* the flagship keeps to its line until you hit it. Then it hunts you, for GRUDGE seconds after your last hit or until you are well clear, and finds its way back */
+const GRUDGE=75,CLEAR=1500,openWater=(a,b,c,d)=>{const L=(c-a)**2+(d-b)**2||1;return WORLD.every(o=>{const t=clamp(((o.x-a)*(c-a)+(o.y-b)*(d-b))/L,0,1);return hypot(a+(c-a)*t-o.x,b+(d-b)*t-o.y)>min(o.r+110,hypot(a-o.x,b-o.y)-1)})},
+ wayHome=s=>{const l=PATROL.map(([x,y],i)=>[hypot(x-s.x,y-s.y),i]).sort((a,b)=>a[0]-b[0]);return(l.slice(0,60).find(([,i])=>openWater(s.x,s.y,...PATROL[i]))||l[0])[1]};
+function think(s,dt){const hunting=s.sov&&(s.hunt||0)>time&&me&&live(me)&&hypot(me.x-s.x,me.y-s.y)<CLEAR;if(s.sov){const v=S.sov;if(!hunting){s.hunt=0;if(!s.stray)return patrol(s,dt);if(s.home==null||(s.homeT||0)<time){s.homeT=time+3;s.home=wayHome(s)}const i=s.home;if(hypot(PATROL[i][0]-s.x,PATROL[i][1]-s.y)<230){s.stray=0;v.i=i;return patrol(s,dt)}v.i=i}else{s.home=null;if(!s.stray){s.stray=1;v.dock=0}}v.x=s.x;v.y=s.y;v.hp=s.hp/s.max}
+ if(s.hulk){s.sail=0;return 0}let o,want=s.a;
+ if(hunting)o=me;else if(s.sov){}else if(!me||s.me)o=nearest(s);
  else{const safe=portNear(me.x,me.y,330);o=nearest(s,(o,q)=>o.me?q<(s.mad||(s.angry||0)>time?950:740)*min(1,air.sight+.1)&&((s.angry||0)>time||!safe):!s.boss&&q<(s.mad?850:700));s.mad=!!o}
  if(s.raider&&siege&&!((s.angry||0)>time&&hypot(me.x-s.x,me.y-s.y)<700||hypot(me.x-s.x,me.y-s.y)<360)){/* bombard the base */const q=hypot(base.x-s.x,base.y-s.y),b=Math.atan2(base.y-s.y,base.x-s.x);want=q<base.r+280?b+(ad(s.a,b)<0?-1.5:1.5):b;s.sail=q<base.r+400?2:3;if(q<base.r+360&&(s.rc-=dt)<=0){s.rc=3;volley(s,s.x,s.y,base.x,base.y,2+s.ship)}}
  else if(s.fac==='merchant'&&!(o&&s.hp>s.max*.45)){/* sail from port to port; fights back when shot at, but runs once badly hurt */s.sail=3;if(!s.to||hypot(s.to.x-s.x,s.to.y-s.y)<s.to.r+260)s.to=PORTS.filter(p=>p!==s.to&&hypot(p.x-s.x,p.y-s.y)<6500*SPREAD)[random()*4|0]||PORTS[random()*8|0];
   want=Math.atan2(s.to.y-s.y,s.to.x-s.x);if(o&&hypot(o.x-s.x,o.y-s.y)<480)want=Math.atan2(s.y-o.y,s.x-o.x);if(!o)s.sail=2;
   if(o)for(const side of[-1,1])if(abs(aimOff(s,o,side))<.3)fire(s,side)}
+ else if(s.sov&&!o){s.sail=2;const[x,y]=PATROL[S.sov.i];want=Math.atan2(y-s.y,x-s.x)}
  else if(!o){/* patrol */const h=s.lair||s;if(!s.wp||s.wpT<time||hypot(s.wp.x-s.x,s.wp.y-s.y)<140){s.wp={x:clamp(h.x+rnd(-900,900)*(s.lair?.4:1),-HALF+300,HALF-300),y:clamp(h.y+rnd(-900,900)*(s.lair?.4:1),-HALF+300,HALF-300)};s.wpT=time+25}
   s.sail=2;want=Math.atan2(s.wp.y-s.y,s.wp.x-s.x)}
  else{s.sail=3;const d=hypot(o.x-s.x,o.y-s.y),b=Math.atan2(o.y-s.y,o.x-s.x);want=b;
@@ -681,7 +686,7 @@ const QUESTS=[
  {id:'towers',after:'crew',h:'Silence the guns',t:'Destroy three cannon towers at enemy strongholds. Look for red flags on your map.',at:()=>min(3,st('tower')),of:3,pay:{gold:150},parts:()=>[['Towers destroyed',st('tower'),3]]},
  {id:'raid',after:'towers',h:'Send in the crew',t:'Destroy every tower at a stronghold, then land your crew and win.',at:()=>min(1,st('raid')),of:1,pay:{gold:250,sailor:4},parts:()=>[['Strongholds plundered',st('raid'),1]]},
  {id:'dens',after:'raid',h:'Break the corsairs',t:'Plunder all five enemy strongholds.',at:()=>DENS.filter(o=>denInfo(o).n).length,of:5,pay:{gold:1500,sailor:5},parts:()=>[['Strongholds plundered',DENS.filter(o=>denInfo(o).n).length,5]]},
- {id:'crownship',side:1,after:'towers',h:'Sink the King’s Fury',t:'Sink the Crown flagship that sails from stronghold to stronghold, circling each one for a few minutes. It repairs its hull while it circles, so hit it on the way between them. A gold crown marks it on your map.',at:()=>+S.slain.includes('sovereign'),of:1,pay:{gold:2500,sailor:5},parts:()=>[['King’s Fury sunk',+S.slain.includes('sovereign'),1]]},
+ {id:'crownship',side:1,after:'towers',h:'Sink the King’s Fury',t:'Sink the Crown flagship that sails from stronghold to stronghold, circling each one for a few minutes. It repairs its hull while it circles, so hit it on the way between them. Once you hit it, it hunts you until you get well clear. A gold crown marks it on your map.',at:()=>+S.slain.includes('sovereign'),of:1,pay:{gold:2500,sailor:5},parts:()=>[['King’s Fury sunk',+S.slain.includes('sovereign'),1]]},
  {id:'ports',side:1,h:'Every harbour light',t:'Discover all eight ports.',at:()=>S.ports.length,of:8,pay:{gold:400},parts:()=>[['Ports found',S.ports.length,8]]},
  {id:'fish',side:1,h:'Gone fishing',t:'Catch five fish. Look for circling shadows in the water.',at:()=>min(5,st('fish')),of:5,pay:{gold:120,food:10},parts:()=>[['Fish caught',st('fish'),5]]},
  {id:'angler',side:1,after:'fish',h:'One of each',t:'Land every kind of fish. The biggest swim in dangerous waters.',at:()=>Object.keys(S.caught).length,of:()=>Object.keys(FISH).length,pay:{gold:600},parts:()=>Object.keys(FISH).map(k=>[S.caught[k]?`${FISH[k].name}, best ${S.caught[k].kg<10?S.caught[k].kg.toFixed(1):Math.round(S.caught[k].kg)} kg`:'Not caught yet',S.caught[k]?1:0,1])},
