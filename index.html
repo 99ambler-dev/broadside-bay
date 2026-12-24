@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.48 2026-12-24">
+<meta name="version" content="1.49 2026-12-24">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -81,6 +81,9 @@ button:disabled{cursor:default;opacity:.5}
 #msg.long{font-size:clamp(24px,2.7vw,34px)}@media(min-width:900px){#msg{left:280px;right:190px}}
 #keys{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:14px;text-shadow:0 1px 3px #06363f}
 #tut{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);width:min(430px,calc(100vw - 28px));background:#0f2a34f0;border-radius:12px;padding:14px 16px;box-shadow:0 0 0 1.5px #8fe8d680;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+#care{position:absolute;left:50%;top:66px;width:min(460px,38vw);transform:translate(-50%,-10px);opacity:0;transition:opacity .3s,transform .3s;background:#0f2a34f2;border-radius:12px;padding:12px 16px;box-shadow:0 0 0 1.5px #ffd23f,0 8px 30px #0006}#care.on{opacity:1;transform:translate(-50%,0)}#hud:has(#why:not([hidden])) #care{opacity:0}#care b,#why b{display:block;font:26px/1 "Pirata One",serif;color:var(--gold)}#care p,#why p{margin:5px 0 0;font-size:15.5px;line-height:1.4;font-weight:400}
+#why{position:absolute;right:190px;top:14px;width:320px;background:#0f2a34f7;border-radius:12px;padding:12px 16px;box-shadow:0 0 0 1.5px #8fe8d680}#why[hidden]{display:none}#why p+b{margin-top:12px}#info>[data-why]{pointer-events:auto;cursor:help}#info>[data-why]:hover,#info>[data-why]:focus-visible{outline:none;box-shadow:0 0 0 2px var(--gold)}@media(prefers-reduced-motion:reduce){#care{transition:none}}
+.perils{display:grid;gap:10px;margin-top:10px}.perils b{display:block}.perils p{margin:0}
 #tut b{font:28px/1 "Pirata One",serif}#tut p{margin:0;grid-column:1/-1;font-size:16px;font-weight:400}#tut kbd,#tip kbd{font:700 14px Rubik,sans-serif;background:#fff;color:var(--deep);border-radius:5px;padding:1px 7px}
 #tut button{grid-row:2;grid-column:2;background:#ffffff1f;color:#fff;font-size:14px;padding:6px 12px}#tpip{grid-column:1/-1;display:flex;gap:4px;margin-bottom:4px}#tpip i{flex:1;height:4px;border-radius:2px;background:#ffffff30}#tpip .on{background:var(--gold)}
 #tip{margin:0 20px 14px;padding:12px 14px;border-radius:10px;background:var(--gold);color:var(--deep);font-size:15px;font-weight:500}
@@ -96,8 +99,8 @@ button:disabled{cursor:default;opacity:.5}
     <div id="track"></div>
   </div>
   <div id="info">
-    <div id="bat"></div><div id="gold"></div>
-    <div id="wind"><span id="skyn">Fair</span> <svg viewBox="-12 -12 24 24"><path id="warr" d="M10 0L-6-7L-2 0L-6 7Z" fill="#fff"/></svg></div>
+    <div id="bat" tabindex="0" data-why></div><div id="gold" tabindex="0" data-why></div>
+    <div id="wind" tabindex="0" data-why><span id="skyn">Fair</span> <svg viewBox="-12 -12 24 24"><path id="warr" d="M10 0L-6-7L-2 0L-6 7Z" fill="#fff"/></svg></div>
     <canvas id="mini" title="Open map"></canvas>
     <button id="mf" aria-expanded="false" aria-controls="mfl">Map filter</button><div id="mfl" class="filters" hidden></div>
     <button id="pause">Pause</button>
@@ -105,6 +108,7 @@ button:disabled{cursor:default;opacity:.5}
   <div id="tut" hidden><div id="tpip"></div><b id="th"></b><p id="tt" aria-live="polite"></p><button id="tskip">Skip tutorial</button></div>
   <div id="beast" hidden></div><div id="alarm" hidden><span></span><div><i></i></div></div>
   <div id="msg" role="status"></div>
+  <div id="care" role="status"><b id="careh"></b><p id="caret"></p></div><div id="why" role="tooltip" hidden></div>
   <div id="keys"><b>A D</b>steer<b>W S</b>sails<b>Space</b>fire<b>Q E</b>pick a side<b>F</b>bow and stern<b>M</b>map<b>Wheel</b>zoom<b>J</b>quests<b>N</b>music</div>
   <button id="dock" hidden></button>
   <div id="work" hidden><p></p><button id="act"></button></div>
@@ -169,6 +173,7 @@ button:disabled{cursor:default;opacity:.5}
   <p>Sailing with the wind is fastest. Crates from sunk ships hold gold, and the white ones patch your hull and restock some shot, but they go under after 20 seconds. Hugging the shore grinds your hull away.</p>
   <p>Sunk ships stay afloat as burning wrecks for 30 seconds. Hitting one costs about a third of your hull. Ramming hurts both ships equally. An armoured bow cuts your damage from both if you hit bow first.</p>
   </details>
+  <details><summary>Dangers and warnings</summary><div class="perils" id="perils"></div></details>
   <span class="ver"></span></div></section>
 
 <style>
@@ -530,15 +535,43 @@ function weather(dt){if((skyT-=dt)<=0){skyT=rnd(70,150);const l=Object.keys(SKIE
 let bolts=[],pops=[];
 function strike(){const q=random(),l=ships.filter(s=>!s.me&&!s.tower&&live(s)&&hypot(s.x-me.x,s.y-me.y)<me.view),s=q<.25&&live(me)&&!harbour?me:q<.5&&l.length?pick(l):null,x=s?s.x:me.x+rnd(-.8,.8)*me.view,y=s?s.y:me.y+rnd(-.6,.6)*me.view,pts=[];
  let X=x+rnd(-170,170);for(let i=0;i<=14;i++){const u=i/14;pts.push([X+(x-X)*u+(i&&i<14?rnd(-26,26):0),y-1150*(1-u)])}bolts.push({pts,t:.34,x,y,twig:4+random()*6|0});
- if(s){hurt(s,s.max*rnd(.06,.1));s.rig=max(.1,s.rig-.25);for(let j=0;j<14;j++)bits.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:rnd(-90,90),vy:rnd(-90,90),t:rnd(.3,.8),m:.8,r:rnd(1,2.4),c:'#ffb21f',g:0});splinters(x,y,12,'#c98d55');if(s.me)say('Lightning strikes your mast!');boom(900,1.1,.6,s)}
+ if(s){hurt(s,s.max*rnd(.06,.1));s.rig=max(.1,s.rig-.25);for(let j=0;j<14;j++)bits.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:rnd(-90,90),vy:rnd(-90,90),t:rnd(.3,.8),m:.8,r:rnd(1,2.4),c:'#ffb21f',g:0});splinters(x,y,12,'#c98d55');if(s.me){say('Lightning strikes your mast!');caution('bolt')}boom(900,1.1,.6,s)}
  else{for(let j=0;j<9;j++)bits.push({x,y,vx:rnd(-50,50),vy:rnd(-50,50),t:.8,m:.8,r:rnd(4,8),c:'#e9fffb',g:12});bits.push({x,y,vx:0,vy:0,t:.9,m:.9,r:5,c:'#e9fffb',g:60,ring:1})}setTimeout(()=>thunder(130,2.6,.5),s?60:rnd(250,1500))}
+/* ---------- cautions: each danger is explained once, the first time it is met; the labels at the top right explain themselves on hover ---------- */
+const CAUTION={
+ 'Calm waters':['Calm waters','The safest sea. Only lone corsair sloops hunt here, and loot is small.'],
+ 'Trade waters':['Trade waters','Up to three corsair ships at once, in pairs of sloops or as a brig. Merchants are common.'],
+ 'Contested waters':['Contested waters','Brigs in pairs and the first frigates. Enemies are tougher here and carry more gold.'],
+ 'Dangerous waters':['Dangerous waters','Frigates, galleons and packs of three. Bring a strong hull and a full crew, or turn back towards calmer sea.'],
+ 'Deadly waters':['Deadly waters','Galleons hunting with escorts, up to five corsair ships at once. The richest loot and the toughest ships on the map.'],
+ calm:['Calm','Little wind, so every ship sails about 14% slower. You can see a bit farther.'],
+ rain:['Rain','You see about 12% less far, and the wind shifts more often.'],
+ storm:['Storm','You sail 20% faster but see much less, and the wind keeps swinging round. Lightning can strike your ship, and whirlpools form more often.'],
+ fog:['Fog bank','You see only about half as far, and ships sail a little slower. Enemies can be close before you spot them.'],
+ whirl:['Whirlpool','It drags ships in and tears the hull apart at its centre. Get out at full sail, or lure enemies into it.'],
+ bolt:['Lightning','A strike costs you 6 to 10% of your hull and tears your sails, so you are slower until the riggers mend them. It stops when the storm passes.'],
+ shoal:['Too close to land','Shallow water grinds away 4% of your hull every second. Steer back to deeper, darker water.'],
+ wreck:['Wreckage','A burning wreck takes about a third of your hull when you run into it. It stays afloat for 30 seconds. An armoured bow softens the blow.'],
+ wanted:['Wanted','You attacked the Crown or a merchant, so Crown ships now hunt you. Each level brings more of them. It drops by one every minute if you behave, or pay a fine in port.'],
+ fury:['The King’s Fury','The Crown’s flagship. It sails its own route, but it fires on you if you come close and hunts you if you shoot at it. Few ships survive its broadsides.'],
+ squid:['Giant squid','It is about to seize your ship. Its arms slow you and beat on the hull. Hold Space to fire at the arms until all six are gone, or outlast it.'],
+ raiders:['Raiders','They are sailing for your base. Get home to defend it, or trust your shore battery. If they win, they take stored goods and damage buildings.'],
+ dry:['Out of shot','Your guns now reload much more slowly. Buy shot in port, or pick up a white crate.'],
+ loot:['Gold aboard','This gold is at risk. Sink and you lose half of it; give up and you lose it all. Dock at any port to make it safe.']};
+const URGENT=['whirl','squid','wreck','shoal','bolt','fury'];let care=null,careT=0,careL=[],careQ=0;
+function caution(k){if(!CAUTION[k]||S.tut!==null||S.hint.includes('c:'+k))return;S.hint.push('c:'+k);careL.push(k)}
+/* looks at what is around you a few times a second, and shows one card at a time */
+function cautions(dt){if((careQ-=dt)<=0){careQ=.4;if(live(me)&&!endT){if(!harbour)caution(waters(me.x,me.y).name);if(sky!=='clear')caution(sky);if(S.wanted)caution('wanted');if(!S.ammo)caution('dry');if(squid&&!squid.go)caution('squid');if(S.base&&S.warned)caution('raiders');if(loot>=60)caution('loot')}}
+ if(care&&!URGENT.includes(care)&&careL.some(k=>URGENT.includes(k))){/* danger cannot wait: the calmer card comes back afterwards */careL.push(care);care=null;careT=.3;$('care').classList.remove('on')}
+ if(care){if((careT-=dt)<=0){care=null;careT=.7;$('care').classList.remove('on')}}else if((careT-=dt)<=0&&careL.length){/* urgent ones go first */careL.sort((a,b)=>URGENT.includes(b)-URGENT.includes(a));care=careL.shift();careT=4+CAUTION[care][1].length*.055;$('careh').textContent=CAUTION[care][0];$('caret').textContent=CAUTION[care][1];$('care').classList.add('on')}}
+function why(id){const l=id==='gold'?['loot']:id==='wind'?[sky]:[...(harbour||!me?[]:[waters(me.x,me.y).name]),...(S.wanted?['wanted']:[])],T={clear:['Fair weather','Clear sight and a steady wind. The arrow shows where it blows: sailing with it is fastest.']};return l.map(k=>CAUTION[k]||T[k]).filter(Boolean).map(([h,t])=>`<b>${h}</b><p>${t}</p>`).join('')||'<b>Harbour</b><p>Enemies leave you alone here unless you shoot first. Press Enter to dock.</p>'}
 /* ---------- whirlpools: they drag ships round and in; the eye tears hulls apart ---------- */
 let pools=[],poolT=45;
 function whirl(dt){for(const w of pools){w.t-=dt;w.k=min(1,w.k+dt/5,w.t/6)}pools=pools.filter(w=>w.t>0&&hypot(w.x-me.x,w.y-me.y)<2600);
  if(S.tut===null&&(poolT-=dt)<=0){poolT=air.storm>.6?rnd(25,55):rnd(70,150);if(pools.length<3)for(let i=0;i<14;i++){const a=rnd(0,TAU),d=me.view+rnd(0,700),q=rnd(150,240),x=me.x+cos(a)*d,y=me.y+sin(a)*d;if(max(abs(x),abs(y))>HALF-300||WORLD.some(o=>hypot(o.x-x,o.y-y)<o.r+q+(o.port||o.home?450:130)))continue;pools.push({x,y,r:q,t:rnd(60,110),k:0,s:random()*9});break}}
- for(const w of pools){if(!w.seen&&hypot(w.x-me.x,w.y-me.y)<me.view-20&&w.k>.3){w.seen=1;say('Whirlpool! Keep clear')}
+ for(const w of pools){if(!w.seen&&hypot(w.x-me.x,w.y-me.y)<me.view-20&&w.k>.3){w.seen=1;caution('whirl')}
   const drag=(o,f)=>{const dx=w.x-o.x,dy=w.y-o.y,q=hypot(dx,dy)||1;if(q>w.r)return 9e9;const k=(1-q/w.r)*w.k*f;if(o.sov)return q;o.x+=(dx/q*76*k-dy/q*95*k)*dt;o.y+=(dy/q*76*k+dx/q*95*k)*dt;return q};
-  for(const s of ships){if(s.tower)continue;const q=drag(s,1);if(q<w.r*.8)s.a+=.9*(1-q/w.r)*w.k*dt;if(q<34&&!s.sink){hurt(s,s.max*.13*dt*w.k,rnd(-.4,.4),rnd(-.8,.8),1);if(random()<dt*9)splinters(s.x,s.y,2,'#c98d55');if(s.me&&time>(w.say||0)){w.say=time+3;say('The whirlpool has you! Full sail!')}}}for(const c of crates)drag(c,1)}}
+  for(const s of ships){if(s.tower)continue;const q=drag(s,1);if(q<w.r*.8)s.a+=.9*(1-q/w.r)*w.k*dt;if(q<34&&!s.sink){hurt(s,s.max*.13*dt*w.k,rnd(-.4,.4),rnd(-.8,.8),1);if(random()<dt*9)splinters(s.x,s.y,2,'#c98d55');}}for(const c of crates)drag(c,1)}}
 /* sails take time to set: s.sail is the order, s.set is how far the crew has got */
 /* ---------- giant squid: a shadow under the keel, then six arms over the rails. Shoot the arms off to be rid of it ---------- */
 let squid=null,squidT=rnd(200,380);
@@ -574,7 +607,7 @@ function flagship(dt){let v=S.sov;if(!v||v.i>=PATROL.length){const i=Math.floor(
  if(v.down){if(S.clock-v.down>RETURN){const i=Math.floor(random()*PATROL.length);S.sov={i,x:PATROL[i][0],y:PATROL[i][1],hp:1,down:0};say('The King’s Fury puts to sea again')}return}
  const s=ships.find(s=>s.sov);if(s){if(s.sink)v.down=S.clock;return}
  /* out of sight it keeps to the same line at the same pace */const ring=circling(v,v.x,v.y,dt),[x,y]=ring||PATROL[v.i],q=hypot(x-v.x,y-v.y),st=37*dt;if(!ring&&q<=st)nextLeg(v);else{v.x+=(x-v.x)/q*st;v.y+=(y-v.y)/q*st}if(ring)v.hp=min(1,v.hp+REFIT*dt);
- if(hypot(v.x-me.x,v.y-me.y)<2200){const f=foe('sovereign',1,'crown');Object.assign(f,{x:v.x,y:v.y,a:Math.atan2(y-v.y,x-v.x),sov:1,key:'sovereign',lair:v,cloth:'#24427a',hull:'#2b2a33',flag:'#e3c15a'});f.hp=f.max*v.hp;ships.push(f);say('The King’s Fury is close. Keep out of its broadsides!')}}
+ if(hypot(v.x-me.x,v.y-me.y)<2200){const f=foe('sovereign',1,'crown');Object.assign(f,{x:v.x,y:v.y,a:Math.atan2(y-v.y,x-v.x),sov:1,key:'sovereign',lair:v,cloth:'#24427a',hull:'#2b2a33',flag:'#e3c15a'});f.hp=f.max*v.hp;ships.push(f);(say('The King’s Fury is close. Keep out of its broadsides!'),caution('fury'))}}
 /* the flagship keeps to its line until you hit it. Then it hunts you, for GRUDGE seconds after your last hit or until you are well clear, and finds its way back */
 const GRUDGE=75,CLEAR=1500,openWater=(a,b,c,d)=>{const L=(c-a)**2+(d-b)**2||1;return WORLD.every(o=>{const t=clamp(((o.x-a)*(c-a)+(o.y-b)*(d-b))/L,0,1);return hypot(a+(c-a)*t-o.x,b+(d-b)*t-o.y)>min(o.r+110,hypot(a-o.x,b-o.y)-1)})},
  wayHome=s=>{const l=PATROL.map(([x,y],i)=>[hypot(x-s.x,y-s.y),i]).sort((a,b)=>a[0]-b[0]);return(l.slice(0,60).find(([,i])=>openWater(s.x,s.y,...PATROL[i]))||l[0])[1]};
@@ -618,7 +651,7 @@ function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
   s.x+=cos(s.a)*s.v*dt;s.y+=sin(s.a)*s.v*dt;for(const m of s.mounts)m.cd=max(0,m.cd-dt);s.flash=max(0,s.flash-dt);s.rig=min(1,s.rig+dt*.035*(s.me?skill('rig'):1));
   if(!me){const R=hypot(s.x,s.y);if(R>ARENA){s.x*=ARENA/R;s.y*=ARENA/R}}else{if(s.me&&max(abs(s.x),abs(s.y))>HALF-60&&here!=='edge'){here='edge';say('The edge of the charts')}s.x=clamp(s.x,-HALF+40,HALF-40);s.y=clamp(s.y,-HALF+40,HALF-40)}
   for(const i of isles){const dx=s.x-i.x,dy=s.y-i.y,q=hypot(dx,dy)||1,m=i.r+s.r*.7;
-   if(q<m+SHOAL&&!s.hulk){hurt(s,s.max*GRIND*dt,rnd(-.4,.4),rnd(-.9,.9),1);if(!off&&random()<dt*7)splinters(s.x-dx/q*s.r*.6,s.y-dy/q*s.r*.6,1,'#c98d55');if(s.me&&time>(s.shoalT||0)){s.shoalT=time+3;say('Too close to land!');boom(200,.4,.14)}}
+   if(q<m+SHOAL&&!s.hulk){hurt(s,s.max*GRIND*dt,rnd(-.4,.4),rnd(-.9,.9),1);if(!off&&random()<dt*7)splinters(s.x-dx/q*s.r*.6,s.y-dy/q*s.r*.6,1,'#c98d55');if(s.me&&time>(s.shoalT||0)){s.shoalT=time+3;say('Too close to land!');caution('shoal');boom(200,.4,.14)}}
    if(q<m){s.x=i.x+dx/q*m;s.y=i.y+dy/q*m;if(s.v>45){hurt(s,s.v*.06);boom(200,.3,.2,s);if(s.me)say('Aground!')}s.v*=.4}}
   if(s.burn>0){s.burn-=dt;hurt(s,3.2*dt*me.dmg,rnd(-.4,.4),rnd(-.8,.8),1)}
   s.wake-=dt*s.v;if(s.wake<0&&!off&&bits.length<1300){s.wake=8;for(const e of[-1,1])bits.push({x:s.x-cos(s.a)*s.len*.42-sin(s.a)*e*s.len*.1,y:s.y-sin(s.a)*s.len*.42+cos(s.a)*e*s.len*.1,vx:-sin(s.a)*e*9,vy:cos(s.a)*e*9,t:1.9,m:1.9,r:s.len*.06,c:'#d8fbf6',g:4,low:1})}}
@@ -626,7 +659,7 @@ function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
   if(a.sink||b.sink){/* running into a sinking wreck: hull against broken hull, just as they are drawn */
    const o=a.sink?b:a,w=a.sink?a:b;if(o.sov)continue;/* the flagship ploughs straight through wrecks */if(w.sink>.88||q>(a.len+b.len)*.62){if(o.me)w.struck=0;continue}
    const t=touch(o,w);if(t.gap>18&&o.me)w.struck=0;/* fully clear of the wreck: the next blow counts again */if(t.gap>=0)continue;const push=min(-t.gap,240*dt);o.x+=t.nx*push;o.y+=t.ny*push;
-   /* your own ship is hurt when it first runs into a wreck; lying against it or drifting on it does no more harm until you have sailed fully clear and come back */const first=!w.struck;if(o.me)w.struck=1;if(o.me?first&&o.v>12&&time>(o.ram||0):time>(o.ram||0)){o.ram=time+(o.me?.2:2.5);o.v*=.3;splinters(t.x,t.y,26,'#c98d55');boom(260,.7,.4,o);if(o.me)say('You hit a wreck!');hurt(o,max(35,o.max*WRECK)*guard(o,-t.nx,-t.ny))}continue}
+   /* your own ship is hurt when it first runs into a wreck; lying against it or drifting on it does no more harm until you have sailed fully clear and come back */const first=!w.struck;if(o.me)w.struck=1;if(o.me?first&&o.v>12&&time>(o.ram||0):time>(o.ram||0)){o.ram=time+(o.me?.2:2.5);o.v*=.3;splinters(t.x,t.y,26,'#c98d55');boom(260,.7,.4,o);if(o.me){say('You hit a wreck!');caution('wreck')}hurt(o,max(35,o.max*WRECK)*guard(o,-t.nx,-t.ny))}continue}
   if(q>=m)continue;const nx=dx/q,ny=dy/q;
   const p=(m-q)/2,hit=(cos(a.a)*a.v-cos(b.a)*b.v)*nx+(sin(a.a)*a.v-sin(b.a)*b.v)*ny;{const u=a.sov?0:b.sov?2:1;a.x-=nx*p*u;a.y-=ny*p*u;b.x+=nx*p*(2-u);b.y+=ny*p*(2-u)}
   /* ramming: the harder the impact the worse, and the same for both ships unless an armoured bow takes the blow */
@@ -646,7 +679,7 @@ function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
  if(me)gather_(dt);
  if(me)for(const c of crates){c.t-=dt;const dx=me.x-c.x,dy=me.y-c.y,q=hypot(dx,dy);if(c.plank)continue;if(live(me)&&q<me.len*.4+32){c.x+=dx/q*35*dt;c.y+=dy/q*35*dt}/* a gentle tug, only right beside the hull */if(live(me)&&q<me.len*.4+10){c.t=0;if(!c.raft&&!c.good){const n=min(ammoMax()-Math.floor(S.ammo),c.heal?max(6,Math.round(ammoMax()*.1))*+c.heal:0),hp=c.heal?Math.round(min(me.max-me.hp,me.max*.12*+c.heal)):0,g0=Math.round(c.g*lootK());if(n>0)S.ammo+=n;if(S.ammo>0)me.dry=0;/* health crates also carry shot */[g0?[`+${g0} gold`,'#ffd23f']:0,hp>0?[`+${hp} hull`,'#8ee6a4']:0,n>0?[`+${n} shots`,'#fff']:0].filter(Boolean).forEach(([t,k],i)=>pops.push({x:me.x,y:me.y-me.len*.5-i*22,t:1.8,txt:t,c:k}))}if(c.raft){ding();gain(15,'sail');say(clue()?'The castaway marks a treasure on your map':'The castaway thanks you');if(S.clues.length)persist();continue}if(c.good){const n=min(c.n,room());S.hold[c.good]+=n;ding();continue}loot+=Math.round(c.g*lootK());if(c.heal)me.hp=min(me.max,me.hp+me.max*.12*+c.heal);ding()}}
  crates=crates.filter(c=>c.t>0);ships=ships.filter(s=>s.sink<1||s.me);
- if(mode==='play'){weather(dt);whirl(dt);populate(dt);
+ if(mode==='play'){cautions(dt);weather(dt);whirl(dt);populate(dt);
   if(live(me)){const p=PORTS.find(p=>hypot(p.x-me.x,p.y-me.y)<me.view+60);if(p&&!S.ports.includes(PORTS.indexOf(p))){S.ports.push(PORTS.indexOf(p));here=p.name;gain(40,'sail');say('Discovered '+p.name)}
    harbour=portNear(me.x,me.y,230)||(base&&hypot(base.x-me.x,base.y-me.y)<base.r+230?base:null);const w=waters(me.x,me.y).name;if(here!=='edge'&&!p&&here!==w){here=w;say(w)}else if(here==='edge'&&max(abs(me.x),abs(me.y))<HALF-400)here=w;
    if((saveT-=dt)<=0){saveT=4;reveal(me.x,me.y,me.view);persist()}else if(saveT*4%1<dt*4)reveal(me.x,me.y,me.view)}
@@ -2178,6 +2211,8 @@ function hud(){const b=(i,v)=>$(i).firstElementChild.style.width=clamp(v,0,1)*10
  if(harbour)$('dock').textContent=`Dock at ${harbour.name} (Enter)`;if(miniT--<0){miniT=1;chart($('mini'))}$('gold').textContent=loot+' gold aboard';if($('skyn').textContent!==SKIES[sky].name+' · Wind')$('skyn').textContent=SKIES[sky].name+' · Wind';$('warr').setAttribute('transform',`rotate(${wind*180/PI})`)}
 
 /* ---------- input ---------- */
+$('perils').innerHTML=Object.values(CAUTION).map(([h,t])=>`<div><b>${h}</b><p>${t}</p></div>`).join('');
+for(const e of document.querySelectorAll('[data-why]')){const on=()=>{$('why').innerHTML=why(e.id);$('why').style.top=e.offsetTop+$('info').offsetTop+'px';$('why').hidden=false},off=()=>$('why').hidden=true;e.addEventListener('mouseenter',on);e.addEventListener('focus',()=>e.matches(':focus-visible')&&on());e.addEventListener('mouseleave',off);e.addEventListener('blur',off)}
 const trim=d=>{if(me&&mode==='play')me.sail=clamp(me.sail+d,0,3)};
 const HOLD={KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'fire',KeyQ:'q',KeyE:'e',KeyF:'f'};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -2314,7 +2349,7 @@ function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(me&&mode!=='port'&&mode!=='title')persist();return{S,at:mode}});
 hot?.ready?hot.ready(start):start(hot?.data);
 /* small hook for testing from the console */
-window.game={landOf,costOf,priceOf,party,raidTier,touch,halves,spine,STORY,storyTick,course,get talk(){return talk},hostile2:(a,b)=>hostile(a,b),get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,whale,gain,capt,points,needXp,handLv,handNeed,wage,rouse,get squid(){return squid},set squidT(v){squidT=v},prey,CHESTS,PERKS,NEED,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,CHEST,ringOf,GROUNDS,FISH,cast,get line(){return line},GUNS,DECKS,fire,weigh,player,ammoMax,roomCap,berths,armour,fits,fitOf,findRoom,plateSlots,box,squares,yardView,cellOn,SHIPS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},FORT,TROPHY,denLevel,denInfo,muster,get siege(){return siege},get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
+window.game={CAUTION,caution,get care(){return care},landOf,costOf,priceOf,party,raidTier,touch,halves,spine,STORY,storyTick,course,get talk(){return talk},hostile2:(a,b)=>hostile(a,b),get S(){return S},get mode(){return mode},get me(){return me},get ships(){return ships},get isles(){return isles},get crates(){return crates},get loot(){return loot},hurt,step,think,flotsam,add,hostile,treasures,keys,setSail,dock,openMap,PORTS,LAIRS,WORLD,portNear,port,dolphin,whale,gain,capt,points,needXp,handLv,handNeed,wage,rouse,get squid(){return squid},set squidT(v){squidT=v},prey,CHESTS,PERKS,NEED,teach,act,loadBase,GOODS,BUILD,get base(){return base},get anchor(){return anchor},DENS,land,QUESTS,PATROL,STOPS,CHEST,ringOf,GROUNDS,FISH,cast,get line(){return line},GUNS,DECKS,fire,weigh,player,ammoMax,roomCap,berths,armour,fits,fitOf,findRoom,plateSlots,box,squares,yardView,cellOn,SHIPS,questTick,newJobs,stat,skill,sailor,strike,get pools(){return pools},setSky:k=>{sky=k;skyT=99;for(const n in air)air[n]=SKIES[k][n]||0},get raid(){return raid},FORT,TROPHY,denLevel,denInfo,muster,get siege(){return siege},get band(){return band},get zoom(){return seaZoom()},get vol(){return{...VOL,sky:sky2&&sky2.gain.value,tuneOn,bus:bus&&bus.gain.value,out:band&&band.out.gain.value}}};
 }
 </script>
 </body>
