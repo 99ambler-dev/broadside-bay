@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.29 2026-12-23">
+<meta name="version" content="1.30 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -532,7 +532,9 @@ function think(s,dt){if(s.sov)return patrol(s,dt);if(s.hulk){s.sail=0;return 0}l
 
 /* armoured bow: share of a collision that gets through when (x,y) points at what the ship hit */
 const guard=(s,x,y)=>s.prow&&cos(s.a)*x+sin(s.a)*y>.7?1-s.prow*UPS.find(u=>u.id==='ram').per:1;
-function step(dt){time+=dt;wind+=sin(time*.07)*.02*dt;
+/* how far the wind has carried the clouds, waves and mist: added up moment by moment, so a change of wind bends their path instead of flinging them across the sky */
+const blown={x:0,y:0,run:0,cx:0,cy:0},pass=dt=>{time+=dt;blown.x+=cos(wind)*dt;blown.y+=sin(wind)*dt};
+function step(dt){pass(dt);wind+=sin(time*.07)*.02*dt;
  for(const s of ships){
   const off=me&&hypot(s.x-me.x,s.y-me.y)>me.view+150;
   const hot=!off&&wear(s)>.25?(fires(s).length?fires(s):scars(s).slice(-1)):[];
@@ -928,7 +930,7 @@ const NS=256,noiseData=(()=>{let q=7;const R=()=>{q=q*16807%2147483647;return q/
 let seaDraw=null;
 (()=>{const c=$('sea'),G=c.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!G)return;
  const fs=`#version 300 es
-precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd;uniform float z,t,st;uniform vec4 I[24],Q[3];uniform int n;out vec4 o;
+precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd,fl;uniform float z,t,st,run;uniform vec4 I[24],Q[3];uniform int n;out vec4 o;
 vec4 nz(vec2 p){return texture(N,p);}
 vec2 h22(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy);}
 /* tree crowns seen from above: xy how far out from the trunk, z height, w a number for each tree */
@@ -944,9 +946,9 @@ void main(){
  float sh=(e-1.)*R+(mid.r-.5)*24.+(fine.r-.5)*9.;
  vec3 L=normalize(vec3(-.5,-.62,.62)),col=vec3(0);
  if(sh>-3.){
-  vec2 w1=p/250.+wd*t*.014,w2=p/104.+vec2(-wd.y,wd.x)*t*.016,w3=p/39.+wd*t*.05;
+  vec2 w1=p/250.+fl*.014,w2=p/104.+vec2(-fl.y,fl.x)*.016,w3=p/39.+fl*.05;
   vec4 a=nz(w1),b=nz(w2),c=nz(w3);
-  float ph=dot(p,wd)*.045-t*1.1+mid.r*9.;
+  float ph=dot(p-cam,wd)*.045+run-t*1.1+mid.r*9.;
   vec2 g=(a.ba-.5)*.62+(b.ba-.5)*.6+(c.ba-.5)*.42+wd*cos(ph)*(.045+.09*st);g*=1.+st*.7;
   vec3 M=normalize(vec3(-g,1.));
   float dep=clamp(sh/150.+(mid.g-.5)*.25,0.,1.);
@@ -960,7 +962,7 @@ void main(){
   float slope=1.-M.z;col+=vec3(.20,.31,.36)*slope*1.5;
   vec3 H=normalize(normalize(vec3(-.3,-.38,1.))+vec3(0,0,1));
   col+=vec3(1.,.95,.82)*pow(max(dot(M,H),0.),420.)*.55*(1.-st*.85);
-  float cr=a.r*.55+b.r*.45,cap=smoothstep(.66-.17*st,.8-.12*st,cr)*smoothstep(.42,.72,nz(p/27.+wd*t*.02).g)*dep;
+  float cr=a.r*.55+b.r*.45,cap=smoothstep(.66-.17*st,.8-.12*st,cr)*smoothstep(.42,.72,nz(p/27.+fl*.02).g)*dep;
   col=mix(col,vec3(.004,.035,.06),eye*.9);cap=max(cap*(1.-eye),sw*.95*smoothstep(.2,.6,c.r));
   float bz=sh/52.,br=smoothstep(.3,.62,fine.g*.6+c.r*.4),v=fract(bz+t*.085+mid.g*.9);
   float surf=(smoothstep(0.,.07,v)*(1.-smoothstep(.07,.42,v)))*(1.-smoothstep(.5,1.7,bz))*br;
@@ -995,16 +997,16 @@ void main(){
     vec3 q=tc*(.26+.95*clamp(dot(TN,L)/L.z,0.,1.6));q*=.6+.5*smoothstep(0.,.5,T.z);lc=mix(lc,q,smoothstep(.04,.14,T.z));}}
   col=mix(col,lc,1.-smoothstep(-2.,2.,sh));
  }
- float cl=smoothstep(.5,.74,nz(p/3900.+wd*t*.0011).g);col*=1.-.3*cl*(1.-st);col=mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.8,.92,1.),st*.55)*(1.-st*.34);
+ float cl=smoothstep(.5,.74,nz(p/3900.+fl*.0011).g);col*=1.-.3*cl*(1.-st);col=mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.8,.92,1.),st*.55)*(1.-st*.34);
  o=vec4(col,1.);}`;
  const sh=(t,s)=>{const x=G.createShader(t);G.shaderSource(x,s);G.compileShader(x);if(!G.getShaderParameter(x,G.COMPILE_STATUS))throw G.getShaderInfoLog(x);return x};
  try{const P=G.createProgram();G.attachShader(P,sh(G.VERTEX_SHADER,`#version 300 es
 void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`));G.attachShader(P,sh(G.FRAGMENT_SHADER,fs));G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS))throw G.getProgramInfoLog(P);G.useProgram(P);
   G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,NS,NS,0,G.RGBA,G.UNSIGNED_BYTE,noiseData);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
-  const u=n=>G.getUniformLocation(P,n),U={cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),st:u('st'),I:u('I'),Q:u('Q'),n:u('n')},I=new Float32Array(96),PW=new Float32Array(12);let q=1.25,slow=0,prev=0,N=0;
+  const u=n=>G.getUniformLocation(P,n),U={fl:u('fl'),run:u('run'),cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),st:u('st'),I:u('I'),Q:u('Q'),n:u('n')},I=new Float32Array(96),PW=new Float32Array(12);let q=1.25,slow=0,prev=0,N=0;
   seaDraw=(z,near)=>{const now=performance.now(),d=now-prev;prev=now;if(d<200){slow+=d;if(++N===45){if(slow/N>22&&q>.4)q*=.75;slow=N=0}}/* drop water resolution on slow devices */
    const k=min(D,q),w=Math.round(W*k),h=Math.round(H*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}G.viewport(0,0,w,h);
-   const l=near.length>24?[...near].sort((a,b)=>hypot(a.x-cam.x,a.y-cam.y)-hypot(b.x-cam.x,b.y-cam.y)).slice(0,24):near;l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+100*(o.den?2:o.port||o.home?1:{stone:3,food:4,water:5,wood:6}[o.res]||0)],i*4));G.uniform4fv(U.I,I);PW.fill(0);if(me)pools.slice(0,3).forEach((w,i)=>PW.set([w.x,w.y,w.r,w.k],i*4));G.uniform4fv(U.Q,PW);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.uniform1f(U.st,me?air.storm:0);G.drawArrays(G.TRIANGLES,0,3)};
+   const l=near.length>24?[...near].sort((a,b)=>hypot(a.x-cam.x,a.y-cam.y)-hypot(b.x-cam.x,b.y-cam.y)).slice(0,24):near;l.forEach((o,i)=>I.set([o.x,o.y,o.r,o.s%TAU+100*(o.den?2:o.port||o.home?1:{stone:3,food:4,water:5,wood:6}[o.res]||0)],i*4));G.uniform4fv(U.I,I);PW.fill(0);if(me)pools.slice(0,3).forEach((w,i)=>PW.set([w.x,w.y,w.r,w.k],i*4));G.uniform4fv(U.Q,PW);G.uniform1i(U.n,l.length);G.uniform2f(U.cam,cam.x,cam.y);G.uniform2f(U.res,w,h);G.uniform2f(U.wd,cos(wind),sin(wind));G.uniform2f(U.fl,blown.x,blown.y);/* swell keeps its phase as the wind turns and the view moves */blown.run=(blown.run+((cam.x-blown.cx)*cos(wind)+(cam.y-blown.cy)*sin(wind))*.045)%TAU;blown.cx=cam.x;blown.cy=cam.y;G.uniform1f(U.run,blown.run);G.uniform1f(U.z,z*k);G.uniform1f(U.t,time);G.uniform1f(U.st,me?air.storm:0);G.drawArrays(G.TRIANGLES,0,3)};
   c.addEventListener('webglcontextlost',()=>{seaDraw=null;c.style.display='none'})
  }catch(e){console.warn('Water shader unavailable, using simple water.',e);seaDraw=null;c.style.display='none'}})();
 
@@ -1267,11 +1269,11 @@ function fog(z,V){const q=5,w=Math.ceil(W/q),h=Math.ceil(H/q);if(fc.width!==w||f
  fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='copy';fg.globalAlpha=1;fg.fillStyle='#2c424df9';fg.fillRect(0,0,w,h);fg.globalCompositeOperation='destination-out';
  const k=z/q;fg.setTransform(k,0,0,k,w/2-cam.x*k,h/2-cam.y*k);fg.globalAlpha=.55;fg.drawImage(ex,-HALF,-HALF,HALF*2,HALF*2);fg.globalAlpha=1;
  const d=fg.createRadialGradient(me.x,me.y,V*.74,me.x,me.y,V);d.addColorStop(0,'#000');d.addColorStop(1,'#0000');fg.fillStyle=d;fg.beginPath();fg.arc(me.x,me.y,V,0,TAU);fg.fill();
- fg.globalCompositeOperation='source-atop';for(const[c,a,v]of[[4.2,.75,9],[1.7,.4,-14]]){fg.save();fg.translate(cos(wind)*time*v,sin(wind)*time*v);fg.scale(c,c);fg.globalAlpha=a;fg.fillStyle=mist;fg.fillRect(-20000,-20000,40000,40000);fg.restore()}
+ fg.globalCompositeOperation='source-atop';for(const[c,a,v]of[[4.2,.75,9],[1.7,.4,-14]]){fg.save();fg.translate(blown.x*v,blown.y*v);fg.scale(c,c);fg.globalAlpha=a;fg.fillStyle=mist;fg.fillRect(-20000,-20000,40000,40000);fg.restore()}
  g.setTransform(D,0,0,D,0,0);g.drawImage(fc,0,0,w*q,h*q)}
 /* rain, drifting fog, storm light and lightning, over the scene but under the panels */
 function rainfall(){g.setTransform(D,0,0,D,0,0);if(air.storm>.03){g.fillStyle=`rgba(8,18,28,${air.storm*.2})`;g.fillRect(0,0,W,H)}
- if(air.fog>.03){for(const[c,a,v]of[[5,.62,16],[2.2,.36,-26]]){g.save();g.globalAlpha=a*air.fog;const ox=(cos(wind)*time*v-cam.x*.5)%(NS*c),oy=(sin(wind)*time*v-cam.y*.5)%(NS*c);g.translate(ox,oy);g.scale(c,c);g.fillStyle=mist;g.fillRect(-NS*2,-NS*2,W/c+NS*4,H/c+NS*4);g.restore()}}
+ if(air.fog>.03){for(const[c,a,v]of[[5,.62,16],[2.2,.36,-26]]){g.save();g.globalAlpha=a*air.fog;const ox=(blown.x*v-cam.x*.5)%(NS*c),oy=(blown.y*v-cam.y*.5)%(NS*c);g.translate(ox,oy);g.scale(c,c);g.fillStyle=mist;g.fillRect(-NS*2,-NS*2,W/c+NS*4,H/c+NS*4);g.restore()}}
  if(air.rain>.03){const dx=cos(wind)*.34,n=Math.round(air.rain*W*H/5200),sp=1100+air.storm*500,len=13+air.storm*13;g.strokeStyle=`rgba(205,225,235,${.2+air.rain*.2})`;g.lineWidth=1;g.beginPath();for(let i=0;i<n;i++){const h=abs(sin(i*12.9898)*43758.5)%1,k=abs(sin(i*78.233)*12543.1)%1,v=sp*(.8+h*.4),y=(k*H*1.3+time*v)%(H+60)-40,x=((h*W*1.4+y*dx+i*7)%(W+80)+W+80)%(W+80)-40;g.moveTo(x,y);g.lineTo(x-dx*len,y-len)}g.stroke();
   g.strokeStyle=`rgba(220,238,245,${.16*air.rain})`;for(let i=0;i<n/5;i++){const u=(time*1.9+i*.37)%1,c=Math.floor(time*1.9+i*.37),x=(abs(sin(c*3.1+i*9.7)*9871)%1)*W,y=(abs(sin(c*7.7+i*4.3)*6151)%1)*H;g.globalAlpha=1-u;g.beginPath();g.ellipse(x,y,1+u*6,.7+u*4,0,0,TAU);g.stroke()}g.globalAlpha=1}
  if(flash>0){g.fillStyle=`rgba(225,236,255,${(flash>.72||flash<.55&&flash>.4?.55:.12)*flash})`;g.fillRect(0,0,W,H)}}
@@ -1590,7 +1592,7 @@ function frame(t){requestAnimationFrame(frame);const dt=min(.05,(t-last)/1000||0
  if(mode==='title'){time+=dt;return titleScene()}
  if(mode==='play'){step(dt/2);if(mode==='play')step(dt/2)}
  if(mode==='play'){const k=1-.02**dt;cam.x+=(me.x+cos(me.a)*70-cam.x)*k;cam.y+=(me.y+sin(me.a)*70-cam.y)*k;hud()}
- else if(mode==='port'&&me){time+=dt;if(!$('yard').hidden)drawYard()}
+ else if(mode==='port'&&me){pass(dt);if(!$('yard').hidden)drawYard()}
  draw()}
 function start(d){try{const v=d?.S||JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.own)){S={...blank(),...migrate(v)};S.deck=v.deck||1;if(v.xp==null)S.xp=S.kills*22+(v.q?.done?.length||0)*90;/* credit for voyages made before levels existed */if(S.sea&&(v.wide||1)!==SPREAD){const k=SPREAD/(v.wide||1);S.sea.x*=k;S.sea.y*=k}S.wide=SPREAD;if(v.fit&&Array.isArray(v.fit[0])){if((v.deck||1)<7)S.fit=S.fit.map(settle)}else{const old=v.fit||(v.load||[]).map(l=>({L:l,R:l}));S.fit=SHIPS.map((_,n)=>{const f=old[n],l=[];if(!f)return freshFit()[n];const add=(t,k,faces)=>{if(!k)return;const it=findRoom(n,l,t,k,faces);if(it)l.push(it);else S.gold+=(t==='gun'?GUNS:BAYS)[k].cost};
   for(let i=0;i<12;i++){add('gun',f.L?.[i],[0]);add('gun',f.R?.[i],[2])}(f.B||[]).forEach(k=>add('gun',k,[1]));(f.S||[]).forEach(k=>add('gun',k,[3]));(f.bay||[]).forEach(k=>k!=='ram'&&add('bay',k,[0,1]));S.arm[n]={...noArm(),...f.arm,ram:(f.bay||[]).includes('ram')?3:0};return l})}if((v.deck||1)<6)S.fit.forEach((l,n)=>stowBasics(n,l,g=>S.gold+=g));S.ammo=min(S.ammo,ammoMax());S.deck=7;S.arm=S.arm.map(a=>({...noArm(),...a}));delete S.load;if(v.ammo==null)S.ammo=ammoMax();if(S.base)S.base.b={store:0,yard:0,houses:0,battery:0,smith:0,galley:0,...S.base.b};if(!Array.isArray(v.crew))S.crew=Array.from({length:CREW[S.ship]},()=>sailor(3));if(S.relics.includes('magpie')){S.relics=S.relics.filter(k=>k!=='magpie');S.gold+=250}}}catch{}
