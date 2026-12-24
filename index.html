@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broadside Bay</title>
-<meta name="version" content="1.37 2026-12-23">
+<meta name="version" content="1.38 2026-12-23">
 <meta name="claude:search" content="Broadside Bay is a top-down open-world pirate ship game. You sail a large island map hidden by fog of war, fight roaming ships with cannon broadsides, collect loot, and dock at eight ports to repair, buy three ships, fit six cannon types and add upgrades. Dig up buried treasure, rescue castaways, rob merchants, and dodge storms, fog and a navy that also fights the corsairs. Gather wood, stone, food and water, found an island base, and raise buildings and supply camps, land a crew to raid enemy strongholds, and defend your base from raiders. A quest log guides you, with repeatable jobs in port. Fit out your ship by hand: arrange cannons, armour and stores on a deck grid shaped like the hull. Hire sailors with their own skills. Fish at fishing grounds with a hold-and-release reeling mini-game. Original sea shanty music. Two boss ships wait in marked lairs. Ships burn and break apart. Realistic sunlit sea with moving waves, surf, lit wooden ships, smoke and mist; keyboard controls.">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1029,11 +1029,17 @@ const NS=256,noiseData=(()=>{let q=7;const R=()=>{q=q*16807%2147483647;return q/
   for(const c of[4,8,16,32,64]){const t=Float32Array.from({length:c*c},R),k=c/NS;for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const u=x*k,v=y*k,i=u|0,j=v|0,a=u-i,b=v-j,s=a*a*(3-2*a),r=b*b*(3-2*b),i1=(i+1)%c,j1=(j+1)%c;o[y*NS+x]+=amp*((t[j*c+i]*(1-s)+t[j*c+i1]*s)*(1-r)+(t[j1*c+i]*(1-s)+t[j1*c+i1]*s)*r)}amp*=.55}
   let a=1e9,b=-1e9;for(const v of o){a=min(a,v);b=max(b,v)}return o.map(v=>(v-a)/(b-a))};
  const A=f(),B=f(),d=new Uint8Array(NS*NS*4);for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const i=y*NS+x,n=(X,Y)=>A[((Y+NS)%NS)*NS+(X+NS)%NS];d.set([A[i]*255,B[i]*255,clamp(128+(n(x+1,y)-n(x-1,y))*900,0,255),clamp(128+(n(x,y+1)-n(x,y-1))*900,0,255)],i*4)}return d})();
+const swellData=(()=>{let q=11;const R=()=>{q=q*16807%2147483647;return q/2147483647},T=Float32Array.from({length:NS},(_,i)=>sin(i/NS*TAU)),f=()=>{const o=new Float32Array(NS*NS);
+  for(let w=0;w<84;w++){const k=3*Math.pow(11,R()),a=R()*TAU,kx=Math.round(cos(a)*k),ky=Math.round(sin(a)*k),l=hypot(kx,ky);if(l<2.5)continue;const ph=R()*NS|0,m=Math.pow(l,-1.05);for(let y=0,i=0;y<NS;y++){let v=ky*y+ph;for(let x=0;x<NS;x++,i++,v+=kx)o[i]+=m*T[v&NS-1]}}
+  let e=0;for(const v of o)e+=v*v;e=Math.sqrt(e/o.length);return o.map(v=>v/e)};
+ const A=f(),B=f(),d=new Uint8Array(NS*NS*4),b=v=>clamp(128+v*127,0,255);for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const i=y*NS+x,n=(X,Y)=>A[(Y&NS-1)*NS+(X&NS-1)];d.set([b(A[i]*.31),b(B[i]*.31),b((n(x+1,y)-n(x-1,y))*.95),b((n(x,y+1)-n(x,y-1))*.95)],i*4)}return d})();
 let seaDraw=null;
 (()=>{const c=$('sea'),G=c.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!G)return;
  const fs=`#version 300 es
-precision highp float;uniform sampler2D N;uniform vec2 cam,res,wd,fl;uniform float z,t,st,run;uniform vec4 I[24],Q[3];uniform int n;out vec4 o;
+precision highp float;uniform sampler2D N,S;uniform vec2 cam,res,wd,fl;uniform float z,t,st,run;uniform vec4 I[24],Q[3];uniform int n;out vec4 o;
 vec4 nz(vec2 p){return texture(N,p);}
+/* one layer of swell, turned by the angle whose cosine and sine are q; heights and slope run -1 to 1 */
+vec4 wv(vec2 p,float s,vec2 q,vec2 d){mat2 m=mat2(q.x,q.y,-q.y,q.x);vec4 v=texture(S,m*(p/s+d))*2.-1.;v.ba=v.ba*m;return v;}
 vec2 h22(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy);}
 /* tree crowns seen from above: xy how far out from the trunk, z height, w a number for each tree */
 vec4 crown(vec2 p,float sc,float dn,float rag){vec2 c=floor(p/sc),f=fract(p/sc);vec4 b=vec4(0);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(i,j),h=h22(c+g);if(fract(h.x*7.13+h.y*3.7)>dn)continue;vec2 d=f-g-.5-(h-.5)*.75;float q=length(d)/((.4+.34*h.x)*rag);if(q<1.){float z=sqrt(1.-q*q)*(.65+.55*h.y);if(z>b.z)b=vec4(d/(.4+.34*h.x),z,h.y);}}return b;}
@@ -1041,34 +1047,38 @@ void main(){
  vec2 p=cam+vec2(gl_FragCoord.x-res.x*.5,res.y*.5-gl_FragCoord.y)/z;
  float eye=0.,sw=0.;for(int i=0;i<3;i++){vec4 w=Q[i];if(w.w<=0.)continue;vec2 q=p-w.xy;float l=length(q)/w.z;if(l>=1.)continue;float k=(1.-l)*(1.-l)*w.w,a=k*5.5-t*k*1.3;float c0=cos(k*4.),s0=sin(k*4.);
   float an=atan(q.y,q.x),arm=sin(an*3.-t*2.6-9.*log(l+.06));sw=max(sw,smoothstep(.25,1.,arm+.35*(texture(N,q/70.).r-.5))*smoothstep(1.,.62,l)*smoothstep(.05,.2,l)*w.w);eye=max(eye,smoothstep(.42,.03,l)*w.w);p=w.xy+mat2(c0,s0,-s0,c0)*q;}
- vec4 far=nz(p/3400.),mid=nz(p/410.),fine=nz(p/88.);
+ vec4 mid=nz(p/410.),fine=nz(p/88.);
  float e=9.,R=100.,port=0.;vec2 od=vec2(0);
  for(int i=0;i<n;i++){vec2 q=p-I[i].xy;float l=length(q);if(l>I[i].z*1.3+260.)continue;float s=I[i].w,pt=0.;pt=floor(s/100.);s-=pt*100.;
   float a=atan(q.y,q.x),d=l/(I[i].z*(1.+.07*sin(a*3.+s)+.05*sin(a*5.+s*2.)));if((d-1.)*I[i].z<(e-1.)*R){e=d;R=I[i].z;port=pt;od=q/max(l,1.);}}
  float sh=(e-1.)*R+(mid.r-.5)*24.+(fine.r-.5)*9.;
  vec3 L=normalize(vec3(-.5,-.62,.62)),col=vec3(0);
  if(sh>-3.){
-  vec2 w1=p/250.+fl*.014,w2=p/104.+vec2(-fl.y,fl.x)*.016,w3=p/39.+fl*.05;
-  vec4 a=nz(w1),b=nz(w2),c=nz(w3);
-  float ph=dot(p-cam,wd)*.045+run-t*1.1+mid.r*9.;
-  vec2 g=(a.ba-.5)*.62+(b.ba-.5)*.6+(c.ba-.5)*.42+wd*cos(ph)*(.045+.09*st);g*=1.+st*.7;
+  /* the open sea: big slow patches bend the smaller waves, and no two layers share an angle or a size */
+  vec4 A0=wv(p,5130.,vec2(.891,.454),vec2(0)),B0=wv(p,1370.,vec2(.292,.956),fl*.0011),W0=wv(p,610.,vec2(-.469,.883),fl*.006);
+  vec2 wp=p+W0.rg*26.+B0.rg*34.,sd=vec2(-fl.y,fl.x);
+  vec4 a=wv(wp,431.,vec2(.819,.574),fl*.013),b=wv(wp,193.,vec2(-.208,.978),fl*.021+sd*.012),c=wv(wp,83.,vec2(.545,-.839),fl*.034-sd*.02),d4=wv(p,37.,vec2(-.743,-.669),fl*.07+sd*.03);
+  float gust=clamp(.62+.42*B0.r+.3*A0.g,.25,1.3),far=.5+.5*clamp(A0.r+.45*B0.g,-1.,1.);
+  float ph=dot(p-cam,wd)*.03+run-t*1.1+W0.g*4.+B0.r*5.;
+  vec2 g=(a.ba*.17+b.ba*.21+c.ba*.19*gust+d4.ba*.13*gust)+wd*cos(ph)*(.025+.07*st)*(.6+.8*W0.r);g*=1.+st*.7;
   vec3 M=normalize(vec3(-g,1.));
   float dep=clamp(sh/150.+(mid.g-.5)*.25,0.,1.);
-  vec3 deep=mix(vec3(.012,.135,.215),vec3(.02,.235,.30),far.r);
+  vec3 deep=mix(vec3(.012,.135,.215),vec3(.02,.235,.30),far);
   vec3 shal=mix(vec3(.60,.70,.52),vec3(.07,.47,.48),smoothstep(0.,.4,dep));
-  float reef=smoothstep(.5,.66,nz(p/170.).g)*(1.-dep);shal*=1.-.42*reef;
-  float ca=1.-abs(nz((p+g*60.)/92.+t*.008).r-nz((p-g*50.)/81.-t*.009).g);
+  float reef=smoothstep(.0,.55,b.g+.6*a.g)*(1.-dep);shal*=1.-.42*reef;
+  float ca=1.-min(1.,abs(wv(p+g*60.,151.,vec2(.36,.933),vec2(t*.008)).r-wv(p-g*50.,127.,vec2(-.9,.436),vec2(-t*.009)).g)*.9);
   shal+=vec3(.5,.62,.5)*pow(ca,22.)*.28*(1.-dep);
   col=mix(shal,deep,smoothstep(.18,1.,dep));
   col*=.74+.42*clamp(dot(M,L)/L.z,0.,2.);
   float slope=1.-M.z;col+=vec3(.20,.31,.36)*slope*1.5;
   vec3 H=normalize(normalize(vec3(-.3,-.38,1.))+vec3(0,0,1));
   col+=vec3(1.,.95,.82)*pow(max(dot(M,H),0.),420.)*.55*(1.-st*.85);
-  float cr=a.r*.55+b.r*.45,cap=smoothstep(.66-.17*st,.8-.12*st,cr)*smoothstep(.42,.72,nz(p/27.+fl*.02).g)*dep;
-  col=mix(col,vec3(.004,.035,.06),eye*.9);cap=max(cap*(1.-eye),sw*.95*smoothstep(.2,.6,c.r));
-  float bz=sh/52.,br=smoothstep(.3,.62,fine.g*.6+c.r*.4),v=fract(bz+t*.085+mid.g*.9);
+  /* whitecaps: broken crests strung out across the wind */
+  float cr=a.r*.55+b.r*.7+.35*W0.r+.25*(gust-.6),lace=c.r*.6+d4.g*.55,cap=smoothstep(1.12-.62*st,1.75-.7*st,cr+lace*.62)*smoothstep(-.15,.7,lace+.3)*dep;
+  col=mix(col,vec3(.004,.035,.06),eye*.9);cap=max(cap*(1.-eye),sw*.95*smoothstep(-.5,.4,c.r));
+  float bz=sh/52.,br=smoothstep(.3,.62,fine.g*.6+(c.r*.5+.5)*.4),v=fract(bz+t*.085+mid.g*.9);
   float surf=(smoothstep(0.,.07,v)*(1.-smoothstep(.07,.42,v)))*(1.-smoothstep(.5,1.7,bz))*br;
-  float lap=1.-smoothstep(1.,8.+4.*sin(t*.7+mid.r*20.),sh+c.g*7.);
+  float lap=1.-smoothstep(1.,8.+4.*sin(t*.7+mid.r*20.),sh+(c.g*.5+.5)*7.);
   col=mix(col,vec3(.90,.95,.94),clamp(cap*.42+surf*.72+lap*.75,0.,.92));
  }
  if(sh<3.){
@@ -1105,6 +1115,7 @@ void main(){
  try{const P=G.createProgram();G.attachShader(P,sh(G.VERTEX_SHADER,`#version 300 es
 void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`));G.attachShader(P,sh(G.FRAGMENT_SHADER,fs));G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS))throw G.getProgramInfoLog(P);G.useProgram(P);
   G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,NS,NS,0,G.RGBA,G.UNSIGNED_BYTE,noiseData);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);
+  G.activeTexture(G.TEXTURE1);G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,NS,NS,0,G.RGBA,G.UNSIGNED_BYTE,swellData);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);G.activeTexture(G.TEXTURE0);G.uniform1i(G.getUniformLocation(P,'S'),1);
   const u=n=>G.getUniformLocation(P,n),U={fl:u('fl'),run:u('run'),cam:u('cam'),res:u('res'),wd:u('wd'),z:u('z'),t:u('t'),st:u('st'),I:u('I'),Q:u('Q'),n:u('n')},I=new Float32Array(96),PW=new Float32Array(12);let q=1.25,slow=0,prev=0,N=0;
   seaDraw=(z,near)=>{const now=performance.now(),d=now-prev;prev=now;if(d<200){slow+=d;if(++N===45){if(slow/N>22&&q>.4)q*=.75;slow=N=0}}/* drop water resolution on slow devices */
    const k=min(D,q),w=Math.round(W*k),h=Math.round(H*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}G.viewport(0,0,w,h);
